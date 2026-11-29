@@ -9,13 +9,14 @@ const iconMap = {
 
 export default function NavItem({ item, isActive, onSelect, variant = "desktop" }) {
   const IconComponent = iconMap[item.icon];
+
   if (variant === "mobile") {
     return (
       <button
         type="button"
         onClick={() => onSelect(item.id)}
         aria-current={isActive ? "page" : undefined}
-        className={`flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-xs transition-colors ${
+        className={`flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-lime ${
           isActive ? "bg-nav-active-bg font-semibold text-brand-lime" : "text-nav-inactive hover:text-brand-surface"
         }`}
       >
@@ -30,9 +31,9 @@ export default function NavItem({ item, isActive, onSelect, variant = "desktop" 
       type="button"
       onClick={() => onSelect(item.id)}
       aria-current={isActive ? "page" : undefined}
-      className={`rounded-full px-4 py-1.5 text-sm transition-colors ${
+      className={`rounded-full px-4 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-forest/30 ${
         isActive
-          ? "border border-gray-200 bg-brand-surface font-semibold text-brand-forest shadow-xs"
+          ? "bg-brand-forest font-semibold text-brand-surface shadow-xs"
           : "text-brand-muted hover:text-brand-dark"
       }`}
     >

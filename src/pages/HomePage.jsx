@@ -1,52 +1,70 @@
 import { useState } from "react";
+import { Moon, Sun } from "lucide-react";
 import { ACTIVE_GOAL, DASHBOARD_SUMMARY, RECENT_ACTIVITIES } from "../constants/dashboardData";
 import SummaryCards from "../components/home/SummaryCards";
 import RecentActivityCard from "../components/home/RecentActivityCard";
 import GoalAndWeeklyCard from "../components/home/GoalAndWeeklyCard";
 
 export default function HomePage({ onNavigateTab, onOpenTransactionModal }) {
-  const [audienceMode, setAudienceMode] = useState("remaja");
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:px-8 md:pb-12">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+    <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
+      <div className="mb-6">
+        <div className="flex items-center justify-between gap-4">
           <p className="text-xs font-medium text-brand-muted">{DASHBOARD_SUMMARY.greetingDate}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-dark sm:text-3xl">
-            Halo, {DASHBOARD_SUMMARY.userName}!{" "}
-            <span className="font-semibold text-brand-muted">Atur uangmu hari ini.</span>
-          </h1>
-        </div>
 
-        <div
-          role="group"
-          aria-label="Mode pengguna"
-          className="inline-flex w-fit rounded-full border border-gray-200 bg-brand-surface p-1"
-        >
+          {/* Toggle mobile: tetap tombol bulat sun/moon */}
           <button
             type="button"
-            onClick={() => setAudienceMode("remaja")}
-            aria-pressed={audienceMode === "remaja"}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-              audienceMode === "remaja"
-                ? "bg-brand-forest text-brand-surface"
-                : "text-brand-muted hover:text-brand-dark"
-            }`}
+            onClick={() => setIsDarkMode((prev) => !prev)}
+            aria-label={isDarkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+            aria-pressed={isDarkMode}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-brand-surface text-brand-dark shadow-2xs transition-colors hover:border-brand-forest/30 hover:bg-brand-bg sm:hidden"
           >
-            Remaja
+            {isDarkMode ? (
+              <Sun className="h-4 w-4 text-brand-forest" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4 text-brand-forest" aria-hidden="true" />
+            )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setAudienceMode("anak")}
-            aria-pressed={audienceMode === "anak"}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-              audienceMode === "anak" ? "bg-brand-forest text-brand-surface" : "text-brand-muted hover:text-brand-dark"
-            }`}
+          {/* Toggle layar lebar: segmented pill geser kiri/kanan tanpa tulisan */}
+          <div
+            role="group"
+            aria-label="Mode tema"
+            className="hidden items-center rounded-full border border-gray-200 bg-brand-surface p-1 sm:inline-flex"
           >
-            Anak-anak
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsDarkMode(false)}
+              aria-label="Mode terang"
+              aria-pressed={!isDarkMode}
+              className={`inline-flex h-8 w-10 items-center justify-center rounded-full transition-colors ${
+                !isDarkMode ? "bg-brand-forest text-brand-surface" : "text-brand-muted hover:text-brand-dark"
+              }`}
+            >
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsDarkMode(true)}
+              aria-label="Mode gelap"
+              aria-pressed={isDarkMode}
+              className={`inline-flex h-8 w-10 items-center justify-center rounded-full transition-colors ${
+                isDarkMode ? "bg-brand-forest text-brand-surface" : "text-brand-muted hover:text-brand-dark"
+              }`}
+            >
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
+
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-dark sm:text-3xl">
+          Halo, {DASHBOARD_SUMMARY.userName}!{" "}
+          <span className="font-semibold text-brand-muted">Atur uangmu hari ini.</span>
+        </h1>
       </div>
 
       <SummaryCards summary={DASHBOARD_SUMMARY} onOpenTransactionModal={onOpenTransactionModal} />

@@ -13,7 +13,7 @@ export default function TransactionPage({ onOpenTransactionModal }) {
 
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:px-8 md:pb-12">
-      <div className="mb-6 flex items-end justify-between gap-4">
+      <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold tracking-wider text-brand-forest uppercase">Uang Jajan</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-dark sm:text-3xl">Transaksi</h1>
