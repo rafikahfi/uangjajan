@@ -17,9 +17,9 @@ export default function SummaryCards({ summary, onOpenTransactionModal }) {
           <button
             type="button"
             aria-label="Opsi saldo"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 cursor-pointer"
           >
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            <MoreHorizontal className="h-4 w-4 " aria-hidden="true" />
           </button>
         </div>
 
@@ -49,7 +49,7 @@ export default function SummaryCards({ summary, onOpenTransactionModal }) {
           <button
             type="button"
             onClick={onOpenTransactionModal}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-lime px-5 py-2.5 text-sm font-semibold text-brand-forest transition-opacity hover:opacity-90 sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-lime px-5 py-2.5 text-sm font-semibold text-brand-forest transition-opacity hover:opacity-90 sm:w-auto cursor-pointer"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Catat transaksi</span>

@@ -16,7 +16,7 @@ export default function GoalAndWeeklyCard({ goal, onAddSaving, onOpenWeeklyBudge
             <Disc className="h-5 w-5" aria-hidden="true" />
           </span>
 
-          <span className="rounded-full bg-white/60 px-3 py-1 text-[11px] font-bold tracking-wide text-brand-forest uppercase">
+          <span className="rounded-full bg-white/60 px-3 py-1 text-xs font-bold tracking-wide text-brand-forest uppercase">
             TARGET AKTIF
           </span>
         </div>
@@ -50,7 +50,7 @@ export default function GoalAndWeeklyCard({ goal, onAddSaving, onOpenWeeklyBudge
         <button
           type="button"
           onClick={onAddSaving}
-          className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-brand-surface py-2.5 text-sm font-semibold text-brand-forest transition-colors hover:bg-white/90"
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-brand-surface py-2.5 text-sm font-semibold text-brand-forest transition-colors hover:bg-white/90 cursor-pointer"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Tambah tabungan</span>
@@ -60,9 +60,9 @@ export default function GoalAndWeeklyCard({ goal, onAddSaving, onOpenWeeklyBudge
       <button
         type="button"
         onClick={onOpenWeeklyBudget}
-        className="flex w-full items-center justify-between rounded-3xl border border-gray-100 bg-brand-surface p-5 text-left shadow-xs transition-colors hover:bg-gray-50"
+        className="flex w-full items-center justify-between rounded-3xl border border-gray-100 bg-brand-surface p-5 text-left shadow-xs transition-colors hover:bg-gray-50 cursor-pointer"
       >
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 c">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
             <Calendar className="h-5 w-5" aria-hidden="true" />
           </span>

@@ -23,7 +23,7 @@ export default function RecentActivityCard({ activities, onSeeAll }) {
         <button
           type="button"
           onClick={onSeeAll}
-          className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-forest hover:underline"
+          className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-forest hover:underline cursor-pointer"
         >
           <span>Lihat semua</span>
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
