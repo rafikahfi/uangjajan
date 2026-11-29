@@ -14,4 +14,4 @@ Aplikasi web pencatat keuangan pribadi berbasis **React**, **Vite**, dan **Tailw
 - **Beranda (`HomePage`)**: Ringkasan total saldo, uang masuk dan keluar bulanan, persentase rasio pengeluaran, aktivitas terbaru, serta progres target dan mingguan.
 - **Transaksi (`TransactionPage`)**: Ringkasan pemasukan dan pengeluaran per periode, filter periode (`Bulan ini` / `Minggu ini`), tombol tambah transaksi, dan daftar riwayat transaksi.
 - **Navigasi Responsif (`Navbar`)**: _Sticky top header_ di desktop dan _floating bottom navigation_ di layar mobile.
-- **Dalam Pengembangan**: Halaman **Target** (`TargetPage`), **Laporan** (`ReportPage`), modal/form input transaksi, serta _toggle_ tema Light/Dark.
+- **Dalam Pengembangan**: _toggle_ tema Light/Dark.
