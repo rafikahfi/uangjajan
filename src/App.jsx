@@ -1,30 +1,182 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "./components/navbar/Navbar";
 import HomePage from "./pages/HomePage";
 import TransactionPage from "./pages/TransactionPage";
 import TargetPage from "./pages/TargetPage";
 import ReportPage from "./pages/ReportPage";
+import TransactionModal from "./components/transaction/TransactionModal";
+import TargetModal from "./components/target/TargetModal";
+import { INITIAL_TRANSACTIONS } from "./constants/transactionData";
+import { INITIAL_TARGETS } from "./constants/targetData";
+
+const TRX_STORAGE_KEY = "uangjajan_transactions_v1";
+const TARGET_STORAGE_KEY = "uangjajan_targets_v1";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("beranda");
+  const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
+
+  const [transactions, setTransactions] = useState(() => {
+    try {
+      const saved = localStorage.getItem(TRX_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : INITIAL_TRANSACTIONS;
+    } catch {
+      return INITIAL_TRANSACTIONS;
+    }
+  });
+
+  const [targets, setTargets] = useState(() => {
+    try {
+      const saved = localStorage.getItem(TARGET_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : INITIAL_TARGETS;
+    } catch {
+      return INITIAL_TARGETS;
+    }
+  });
+
+  const [targetModalState, setTargetModalState] = useState({
+    isOpen: false,
+    mode: "create",
+    target: null,
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TRX_STORAGE_KEY, JSON.stringify(transactions));
+    } catch {
+      // Abaikan jika storage penuh atau diblokir browser
+    }
+  }, [transactions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TARGET_STORAGE_KEY, JSON.stringify(targets));
+    } catch {
+      // Abaikan jika storage penuh atau diblokir browser
+    }
+  }, [targets]);
 
   function handleOpenTransactionModal() {
+    setIsTransactionModalOpen(true);
+  }
+
+  function handleCloseTransactionModal() {
+    setIsTransactionModalOpen(false);
+  }
+
+  function handleAddTransaction(newTransaction) {
+    setTransactions((prev) => [newTransaction, ...prev]);
     setActiveTab("transaksi");
   }
+
+  function handleDeleteTransaction(transactionId) {
+    if (!transactionId) return;
+    setTransactions((prev) => prev.filter((item) => item.id !== transactionId));
+  }
+
+  function handleOpenCreateTargetModal() {
+    setTargetModalState({
+      isOpen: true,
+      mode: "create",
+      target: null,
+    });
+  }
+
+  function handleOpenDepositModal(targetItem) {
+    if (!targetItem) return;
+    setTargetModalState({
+      isOpen: true,
+      mode: "deposit",
+      target: targetItem,
+    });
+  }
+
+  function handleCloseTargetModal() {
+    setTargetModalState((prev) => ({
+      ...prev,
+      isOpen: false,
+    }));
+  }
+
+  function handleCreateTarget(newTarget) {
+    setTargets((prev) => [...prev, newTarget]);
+    setActiveTab("target");
+  }
+
+  function handleDeleteTarget(targetId) {
+    if (!targetId) return;
+    setTargets((prev) => prev.filter((item) => item.id !== targetId));
+  }
+
+  function handleDepositTarget(targetId, addedAmount) {
+    setTargets((prev) =>
+      prev.map((item) => {
+        if (item.id !== targetId) return item;
+        const currentSaved = Number(item.savedAmount) || 0;
+        const goalCap = Number(item.targetAmount) || 0;
+        const nextSaved = goalCap > 0 ? Math.min(goalCap, currentSaved + addedAmount) : currentSaved + addedAmount;
+        return {
+          ...item,
+          savedAmount: nextSaved,
+        };
+      }),
+    );
+  }
+
+  const primaryGoal = targets[0] ?? {
+    id: "fallback",
+    title: "Target tabungan",
+    savedAmount: 0,
+    targetAmount: 1000000,
+  };
+
   return (
     <div className="min-h-screen bg-brand-bg text-brand-dark">
       <Navbar activeTab={activeTab} onSelectTab={setActiveTab} />
-      {activeTab === "beranda" && (
-        <HomePage onNavigateTab={setActiveTab} onOpenTransactionModal={handleOpenTransactionModal} />
-      )}
 
-      {activeTab === "transaksi" && <TransactionPage onOpenTransactionModal={() => {}} />}
+      {activeTab === "beranda" && (
+        <HomePage
+          transactions={transactions}
+          targets={targets}
+          activeGoal={primaryGoal}
+          onNavigateTab={setActiveTab}
+          onOpenTransactionModal={handleOpenTransactionModal}
+          onOpenDepositModal={handleOpenDepositModal}
+        />
+      )}
+      {activeTab === "transaksi" && (
+        <TransactionPage
+          transactions={transactions}
+          onOpenTransactionModal={handleOpenTransactionModal}
+          onDeleteTransaction={handleDeleteTransaction}
+        />
+      )}
 
       {activeTab === "target" && (
-        <TargetPage onOpenTransactionModal={handleOpenTransactionModal} onOpenCreateTargetModal={() => {}} />
+        <TargetPage
+          targets={targets}
+          onOpenTransactionModal={handleOpenTransactionModal}
+          onOpenCreateTargetModal={handleOpenCreateTargetModal}
+          onOpenDepositModal={handleOpenDepositModal}
+          onDeleteTarget={handleDeleteTarget}
+        />
       )}
-
-      {activeTab === "laporan" && <ReportPage onOpenTransactionModal={handleOpenTransactionModal} />}
+      {activeTab === "laporan" && (
+        <ReportPage transactions={transactions} onOpenTransactionModal={handleOpenTransactionModal} />
+      )}
+      <TransactionModal
+        isOpen={isTransactionModalOpen}
+        onClose={handleCloseTransactionModal}
+        onAddTransaction={handleAddTransaction}
+      />
+      <TargetModal
+        isOpen={targetModalState.isOpen}
+        mode={targetModalState.mode}
+        selectedTarget={targetModalState.target}
+        onClose={handleCloseTargetModal}
+        onCreateTarget={handleCreateTarget}
+        onDepositTarget={handleDepositTarget}
+      />
     </div>
   );
 }

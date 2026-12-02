@@ -3,7 +3,13 @@ import { INITIAL_TARGETS } from "../constants/targetData";
 import TargetCard from "../components/target/TargetCard";
 import AddTargetCard from "../components/target/AddTargetCard";
 
-export default function TargetPage({ onOpenTransactionModal, onOpenCreateTargetModal }) {
+export default function TargetPage({
+  targets = INITIAL_TARGETS,
+  onOpenTransactionModal,
+  onOpenCreateTargetModal,
+  onOpenDepositModal,
+  onDeleteTarget,
+}) {
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
       <div className="mb-6 flex items-center justify-between gap-4">
@@ -25,8 +31,13 @@ export default function TargetPage({ onOpenTransactionModal, onOpenCreateTargetM
       </div>
 
       <section aria-label="Daftar target tabungan" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {INITIAL_TARGETS.map((target) => (
-          <TargetCard key={target.id} target={target} />
+        {targets.map((target) => (
+          <TargetCard
+            key={target.id}
+            target={target}
+            onDepositClick={onOpenDepositModal}
+            onDeleteTarget={onDeleteTarget}
+          />
         ))}
 
         <AddTargetCard onCreateTarget={onOpenCreateTargetModal} />

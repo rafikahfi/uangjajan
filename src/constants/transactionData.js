@@ -6,15 +6,15 @@ export const TRANSACTION_SUMMARY = {
   monthlyExpense: 462500,
 };
 
+export const TRANSACTION_CATEGORIES = [
+  { label: "Makanan", type: "expense", tone: "orange" },
+  { label: "Pemasukan", type: "income", tone: "green" },
+  { label: "Sekolah", type: "expense", tone: "blue" },
+  { label: "Hiburan", type: "expense", tone: "purple" },
+  { label: "Belanja", type: "expense", tone: "pink" },
+];
+
 export const INITIAL_TRANSACTIONS = [
-  {
-    id: "trx-1",
-    title: "Jajan di Kantin",
-    category: "Makanan",
-    timeLabel: "Hari ini, 10:24",
-    amount: -18000,
-    tone: "orange",
-  },
   {
     id: "trx-1",
     title: "Jajan di Kantin",

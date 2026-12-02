@@ -1,4 +1,4 @@
-import { Compass, Laptop, Sparkles } from "lucide-react";
+import { Compass, Laptop, Plus, Sparkles, Trash2 } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
 
 const TARGET_TONE_MAP = {
@@ -22,15 +22,30 @@ const TARGET_TONE_MAP = {
   },
 };
 
-export default function TargetCard({ target }) {
+function formatShortDate(dateStr) {
+  if (!dateStr) return "";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  if (!y || !m || !d) return dateStr;
+  return new Date(y, m - 1, d).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export default function TargetCard({ target, onDepositClick, onDeleteTarget }) {
   const saved = Number(target?.savedAmount) || 0;
   const total = Number(target?.targetAmount) || 0;
 
   const percentage = total > 0 ? Math.min(100, Math.round((saved / total) * 100)) : 0;
   const remaining = Math.max(0, total - saved);
+  const isCompleted = total > 0 && saved >= total;
 
   const style = TARGET_TONE_MAP[target.tone] ?? TARGET_TONE_MAP.forest;
   const IconComponent = style.Icon;
+
+  const lastSavedText = target?.lastSavedDate ? formatShortDate(target.lastSavedDate) : "";
+  const deadlineText = target?.deadlineDate ? formatShortDate(target.deadlineDate) : "";
 
   return (
     <article
@@ -38,14 +53,48 @@ export default function TargetCard({ target }) {
       className="flex flex-col justify-between rounded-3xl border border-gray-100 bg-brand-surface p-6 shadow-xs transition-shadow hover:shadow-sm"
     >
       <div>
-        <span className={`flex h-10 w-10 items-center justify-center rounded-2xl ${style.iconWrap}`}>
-          <IconComponent className="h-4 w-4" aria-hidden="true" />
-        </span>
+        <div className="flex items-start justify-between gap-2">
+          <span className={`flex h-10 w-10 items-center justify-center rounded-2xl ${style.iconWrap}`}>
+            <IconComponent className="h-4 w-4" aria-hidden="true" />
+          </span>
+
+          <div className="flex items-center gap-1.5">
+            {isCompleted && onDeleteTarget && (
+              <button
+                type="button"
+                onClick={() => onDeleteTarget(target.id)}
+                aria-label={`Hapus target ${target.title}`}
+                className="inline-flex items-center gap-1 rounded-full bg-brand-coral/10 px-3 py-1.5 text-xs font-semibold text-brand-coral transition-colors hover:bg-brand-coral/20 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Hapus target</span>
+              </button>
+            )}
+
+            {onDepositClick && (
+              <button
+                type="button"
+                onClick={() => onDepositClick(target)}
+                className="inline-flex items-center gap-1 rounded-full bg-brand-bg px-3 py-1.5 text-xs font-semibold text-brand-forest transition-colors hover:bg-brand-lime/50 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Nabung</span>
+              </button>
+            )}
+          </div>
+        </div>
 
         <h2 className="mt-5 text-base font-bold text-brand-dark">{target.title}</h2>
         <p className="mt-1 text-xs text-brand-muted">
           {formatRupiah(saved)} dari {formatRupiah(total)}
         </p>
+
+        {(lastSavedText || deadlineText) && (
+          <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-brand-muted">
+            {lastSavedText && <span>Nabung: {lastSavedText}</span>}
+            {deadlineText && <span>Target: {deadlineText}</span>}
+          </div>
+        )}
       </div>
 
       <div className="mt-5">

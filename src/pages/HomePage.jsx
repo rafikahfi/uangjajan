@@ -1,12 +1,22 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { ACTIVE_GOAL, DASHBOARD_SUMMARY, RECENT_ACTIVITIES } from "../constants/dashboardData";
+import { ACTIVE_GOAL, DASHBOARD_SUMMARY } from "../constants/dashboardData";
+import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import SummaryCards from "../components/home/SummaryCards";
 import RecentActivityCard from "../components/home/RecentActivityCard";
 import GoalAndWeeklyCard from "../components/home/GoalAndWeeklyCard";
 
-export default function HomePage({ onNavigateTab, onOpenTransactionModal }) {
+export default function HomePage({
+  transactions = [],
+  targets = [],
+  activeGoal = ACTIVE_GOAL,
+  onNavigateTab,
+  onOpenTransactionModal,
+  onOpenDepositModal,
+}) {
   const [isDarkMode, setIsDarkMode] = useState(false);
+
+  const { summary, recentActivities } = useMemo(() => computeFinancialMetrics(transactions), [transactions]);
 
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
@@ -14,13 +24,12 @@ export default function HomePage({ onNavigateTab, onOpenTransactionModal }) {
         <div className="flex items-center justify-between gap-4">
           <p className="text-xs font-medium text-brand-muted">{DASHBOARD_SUMMARY.greetingDate}</p>
 
-          {/* Toggle mobile: tetap tombol bulat sun/moon */}
           <button
             type="button"
             onClick={() => setIsDarkMode((prev) => !prev)}
             aria-label={isDarkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
             aria-pressed={isDarkMode}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-brand-surface text-brand-dark shadow-2xs transition-colors hover:border-brand-forest/30 hover:bg-brand-bg sm:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-brand-surface text-brand-dark shadow-2xs transition-colors hover:border-brand-forest/30 hover:bg-brand-bg sm:hidden cursor-pointer"
           >
             {isDarkMode ? (
               <Sun className="h-4 w-4 text-brand-forest" aria-hidden="true" />
@@ -29,7 +38,6 @@ export default function HomePage({ onNavigateTab, onOpenTransactionModal }) {
             )}
           </button>
 
-          {/* Toggle layar lebar: segmented pill geser kiri/kanan tanpa tulisan */}
           <div
             role="group"
             aria-label="Mode tema"
@@ -40,7 +48,7 @@ export default function HomePage({ onNavigateTab, onOpenTransactionModal }) {
               onClick={() => setIsDarkMode(false)}
               aria-label="Mode terang"
               aria-pressed={!isDarkMode}
-              className={`inline-flex h-8 w-10 items-center justify-center rounded-full transition-colors ${
+              className={`inline-flex h-8 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
                 !isDarkMode ? "bg-brand-forest text-brand-surface" : "text-brand-muted hover:text-brand-dark"
               }`}
             >
@@ -52,7 +60,7 @@ export default function HomePage({ onNavigateTab, onOpenTransactionModal }) {
               onClick={() => setIsDarkMode(true)}
               aria-label="Mode gelap"
               aria-pressed={isDarkMode}
-              className={`inline-flex h-8 w-10 items-center justify-center rounded-full transition-colors ${
+              className={`inline-flex h-8 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
                 isDarkMode ? "bg-brand-forest text-brand-surface" : "text-brand-muted hover:text-brand-dark"
               }`}
             >
@@ -67,17 +75,18 @@ export default function HomePage({ onNavigateTab, onOpenTransactionModal }) {
         </h1>
       </div>
 
-      <SummaryCards summary={DASHBOARD_SUMMARY} onOpenTransactionModal={onOpenTransactionModal} />
+      <SummaryCards summary={summary} onOpenTransactionModal={onOpenTransactionModal} />
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <RecentActivityCard activities={RECENT_ACTIVITIES} onSeeAll={() => onNavigateTab?.("transaksi")} />
+          <RecentActivityCard activities={recentActivities} onSeeAll={() => onNavigateTab?.("transaksi")} />
         </div>
 
         <div className="lg:col-span-5">
           <GoalAndWeeklyCard
-            goal={ACTIVE_GOAL}
-            onAddSaving={() => onNavigateTab?.("target")}
+            targets={targets}
+            goal={activeGoal}
+            onAddSaving={(targetItem) => onOpenDepositModal?.(targetItem ?? activeGoal)}
             onOpenWeeklyBudget={() => onNavigateTab?.("laporan")}
           />
         </div>

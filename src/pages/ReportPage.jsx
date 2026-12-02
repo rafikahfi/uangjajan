@@ -1,9 +1,12 @@
+import { useMemo } from "react";
 import { Plus } from "lucide-react";
-import { REPORT_SUMMARY } from "../constants/reportData";
+import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import ExpenseBreakdownCard from "../components/report/ExpenseBreakdownCard";
 import SmartSummaryCard from "../components/report/SmartSummaryCard";
 
-export default function ReportPage({ onOpenTransactionModal }) {
+export default function ReportPage({ transactions = [], onOpenTransactionModal }) {
+  const { computedReport } = useMemo(() => computeFinancialMetrics(transactions), [transactions]);
+
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
       <div className="mb-6 flex items-center justify-between gap-4">
@@ -27,8 +30,8 @@ export default function ReportPage({ onOpenTransactionModal }) {
       </div>
 
       <section aria-label="Ringkasan laporan keuangan" className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <ExpenseBreakdownCard report={REPORT_SUMMARY} />
-        <SmartSummaryCard smartSummary={REPORT_SUMMARY.smartSummary} />
+        <ExpenseBreakdownCard report={computedReport} />
+        <SmartSummaryCard smartSummary={computedReport.smartSummary} />
       </section>
     </main>
   );
