@@ -9,7 +9,7 @@ import TargetModal from "./components/target/TargetModal";
 import { INITIAL_TRANSACTIONS } from "./constants/transactionData";
 import { INITIAL_TARGETS } from "./constants/targetData";
 
-const TRX_STORAGE_KEY = "uangjajan_transactions_v1";
+const TRX_STORAGE_KEY = "uangjajan_transactions_v2";
 const TARGET_STORAGE_KEY = "uangjajan_targets_v1";
 
 export default function App() {
@@ -108,7 +108,7 @@ export default function App() {
     setTargets((prev) => prev.filter((item) => item.id !== targetId));
   }
 
-  function handleDepositTarget(targetId, addedAmount) {
+  function handleDepositTarget(targetId, addedAmount, depositDate) {
     setTargets((prev) =>
       prev.map((item) => {
         if (item.id !== targetId) return item;
@@ -118,6 +118,7 @@ export default function App() {
         return {
           ...item,
           savedAmount: nextSaved,
+          lastSavedDate: depositDate || item.lastSavedDate || "",
         };
       }),
     );

@@ -34,6 +34,24 @@ const CATEGORY_STYLE_MAP = {
   },
 };
 
+function mapTransactionToActivity(trx, index) {
+  const style = CATEGORY_STYLE_MAP[trx.category] ?? {
+    badgeTone: "blue",
+    badgeLetter: (trx.title || "T").charAt(0).toUpperCase(),
+  };
+
+  return {
+    id: trx.id || `trx-${index}`,
+    title: trx.title,
+    category: trx.category,
+    timeLabel: trx.timeLabel || trx.date || "Baru saja",
+    date: trx.date || "",
+    amount: Number(trx.amount) || 0,
+    badgeLetter: (trx.title || style.badgeLetter).charAt(0).toUpperCase(),
+    badgeTone: trx.tone || style.badgeTone,
+  };
+}
+
 export function computeFinancialMetrics(transactions = []) {
   let addedIncome = 0;
   let addedExpense = 0;
@@ -66,23 +84,8 @@ export function computeFinancialMetrics(transactions = []) {
     monthlyExpense,
   };
 
-  const mappedNewActivities = transactions.map((trx, index) => {
-    const style = CATEGORY_STYLE_MAP[trx.category] ?? {
-      badgeTone: "blue",
-      badgeLetter: (trx.title || "T").charAt(0).toUpperCase(),
-    };
-    return {
-      id: trx.id || `new-trx-${index}`,
-      title: trx.title,
-      category: trx.category,
-      timeLabel: trx.timeLabel || "Baru saja",
-      amount: Number(trx.amount) || 0,
-      badgeLetter: (trx.title || style.badgeLetter).charAt(0).toUpperCase(),
-      badgeTone: trx.tone || style.badgeTone,
-    };
-  });
-
-  const recentActivities = [...mappedNewActivities, ...RECENT_ACTIVITIES].slice(0, 4);
+  const mappedActivities = transactions.map(mapTransactionToActivity);
+  const recentActivities = mappedActivities.length > 0 ? mappedActivities.slice(0, 4) : RECENT_ACTIVITIES.slice(0, 4);
 
   const baseCategories = REPORT_SUMMARY?.categories ?? [];
   const mergedCategoriesMap = new Map();

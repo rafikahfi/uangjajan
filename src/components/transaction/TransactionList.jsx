@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { BookOpen, Gamepad2, ShoppingBag, Trash2, Utensils, Wallet, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BookOpen, Calendar, Gamepad2, ShoppingBag, Trash2, Utensils, Wallet, X } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
 
 const TONE_MAP = {
@@ -25,8 +25,74 @@ const TONE_MAP = {
   },
 };
 
+function getTodayIsoDate() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getYesterdayIsoDate() {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDaySectionHeading(dateKey) {
+  const todayKey = getTodayIsoDate();
+  const yesterdayKey = getYesterdayIsoDate();
+
+  const [y, m, d] = String(dateKey || todayKey)
+    .split("-")
+    .map(Number);
+  const dateObj = new Date(y || 1970, (m || 1) - 1, d || 1);
+  const fullFormatted = dateObj.toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+  if (dateKey === todayKey) {
+    return `Hari ini · ${fullFormatted}`;
+  }
+
+  if (dateKey === yesterdayKey) {
+    return `Kemarin · ${fullFormatted}`;
+  }
+
+  return fullFormatted;
+}
+
 export default function TransactionList({ items = [], onDeleteItem }) {
   const [pendingDeleteItem, setPendingDeleteItem] = useState(null);
+
+  const groupedByDate = useMemo(() => {
+    const todayKey = getTodayIsoDate();
+    const map = new Map();
+
+    for (const item of items) {
+      const dateKey = item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : todayKey;
+      if (!map.has(dateKey)) {
+        map.set(dateKey, {
+          dateKey,
+          heading: formatDaySectionHeading(dateKey),
+          items: [],
+          netAmount: 0,
+        });
+      }
+
+      const group = map.get(dateKey);
+      group.items.push(item);
+      group.netAmount += Number(item.amount || 0);
+    }
+
+    return Array.from(map.values());
+  }, [items]);
 
   function handleConfirmDelete() {
     if (!pendingDeleteItem) return;
@@ -39,58 +105,96 @@ export default function TransactionList({ items = [], onDeleteItem }) {
   }
 
   if (!items.length) {
-    return <p className="mt-6 py-8 text-center text-xs text-brand-muted">Belum ada transaksi yang tercatat.</p>;
+    return (
+      <p className="mt-6 py-8 text-center text-xs text-brand-muted">Belum ada transaksi pada periode yang dipilih.</p>
+    );
   }
 
   const isPendingIncome = Number(pendingDeleteItem?.amount) > 0;
 
   return (
     <>
-      <ul aria-label="Daftar transaksi" className="mt-4 divide-y divide-gray-100">
-        {items.map((item) => {
-          const isIncome = item.amount > 0;
-          const tone = TONE_MAP[item.tone] ?? {
-            badgeClass: "bg-emerald-100 text-emerald-800",
-            Icon: Wallet,
-          };
-          const IconComponent = tone.Icon;
+      <div className="mt-5 space-y-5">
+        {groupedByDate.map((group) => {
+          const isNetPositive = group.netAmount > 0;
+          const isNetNegative = group.netAmount < 0;
 
           return (
-            <li key={item.id} className="flex items-center justify-between gap-3 py-4 first:pt-2 last:pb-1">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone.badgeClass}`}>
-                  <IconComponent className="h-4 w-4" aria-hidden="true" />
-                </span>
-
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-brand-dark">{item.title}</p>
-                  <p className="truncate text-xs text-brand-muted">
-                    {item.timeLabel} · {item.category}
-                  </p>
+            <section
+              key={group.dateKey}
+              aria-label={`Transaksi tanggal ${group.heading}`}
+              className="rounded-2xl border border-gray-100 bg-brand-bg/50 p-4 sm:p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200/70 pb-3">
+                <div className="flex items-center gap-2">
+                  <Calendar className="h-3.5 w-3.5 text-brand-forest" aria-hidden="true" />
+                  <h3 className="text-xs font-bold tracking-wide text-brand-dark uppercase">{group.heading}</h3>
+                  <span className="rounded-full bg-brand-surface px-2 py-0.5 text-xs font-medium text-brand-muted">
+                    {group.items.length} item
+                  </span>
                 </div>
-              </div>
 
-              <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
-                <span className={`text-sm font-bold ${isIncome ? "text-emerald-700" : "text-brand-dark"}`}>
-                  {isIncome ? "+" : "-"}
-                  {formatRupiah(item.amount)}
+                <span
+                  className={`text-xs font-bold ${
+                    isNetPositive ? "text-emerald-700" : isNetNegative ? "text-brand-coral" : "text-brand-muted"
+                  }`}
+                >
+                  {isNetPositive ? "+" : isNetNegative ? "-" : ""}
+                  {formatRupiah(group.netAmount)}
                 </span>
-
-                {onDeleteItem && (
-                  <button
-                    type="button"
-                    onClick={() => setPendingDeleteItem(item)}
-                    aria-label={`Hapus transaksi ${item.title}`}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-brand-muted transition-colors hover:bg-brand-coral/15 hover:text-brand-coral cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                )}
               </div>
-            </li>
+
+              <ul aria-label={`Daftar transaksi ${group.heading}`} className="mt-2 divide-y divide-gray-100">
+                {group.items.map((item) => {
+                  const isIncome = item.amount > 0;
+                  const tone = TONE_MAP[item.tone] ?? {
+                    badgeClass: "bg-emerald-100 text-emerald-800",
+                    Icon: Wallet,
+                  };
+                  const IconComponent = tone.Icon;
+
+                  return (
+                    <li key={item.id} className="flex items-center justify-between gap-3 py-3.5 first:pt-2 last:pb-1">
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone.badgeClass}`}
+                        >
+                          <IconComponent className="h-4 w-4" aria-hidden="true" />
+                        </span>
+
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-brand-dark">{item.title}</p>
+                          <p className="truncate text-xs text-brand-muted">
+                            {item.timeLabel} · {item.category}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
+                        <span className={`text-sm font-bold ${isIncome ? "text-emerald-700" : "text-brand-dark"}`}>
+                          {isIncome ? "+" : "-"}
+                          {formatRupiah(item.amount)}
+                        </span>
+
+                        {onDeleteItem && (
+                          <button
+                            type="button"
+                            onClick={() => setPendingDeleteItem(item)}
+                            aria-label={`Hapus transaksi ${item.title}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-brand-muted transition-colors hover:bg-brand-coral/15 hover:text-brand-coral cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           );
         })}
-      </ul>
+      </div>
 
       {pendingDeleteItem && (
         <div
