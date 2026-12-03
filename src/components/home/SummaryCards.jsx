@@ -1,7 +1,25 @@
-import { ArrowDown, ArrowUp, BarChart2, MoreHorizontal, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart2, Eye, EyeOff, Plus } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
 
-export default function SummaryCards({ summary, onOpenTransactionModal }) {
+function renderMaskedRupiah(amount, isHidden, dotClass = "text-base sm:text-lg") {
+  if (!isHidden) {
+    return formatRupiah(amount);
+  }
+
+  return (
+    <span className="inline-flex items-baseline gap-1.5">
+      <span>Rp</span>
+      <span className={`font-bold tracking-widest ${dotClass}`}>••••••••</span>
+    </span>
+  );
+}
+
+export default function SummaryCards({
+  summary,
+  isBalanceHidden = false,
+  onToggleBalanceHidden,
+  onOpenTransactionModal,
+}) {
   const expenseRatio =
     summary.monthlyIncome > 0 ? Math.min(100, Math.round((summary.monthlyExpense / summary.monthlyIncome) * 100)) : 0;
 
@@ -11,15 +29,23 @@ export default function SummaryCards({ summary, onOpenTransactionModal }) {
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm text-white/75">Total saldo kamu</p>
-            <p className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{formatRupiah(summary.totalBalance)}</p>
+            <p className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+              {renderMaskedRupiah(summary.totalBalance, isBalanceHidden, "text-xl sm:text-2xl")}
+            </p>
           </div>
 
           <button
             type="button"
-            aria-label="Opsi saldo"
+            onClick={onToggleBalanceHidden}
+            aria-label={isBalanceHidden ? "Tampilkan nominal saldo" : "Sembunyikan nominal saldo"}
+            aria-pressed={isBalanceHidden}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 cursor-pointer"
           >
-            <MoreHorizontal className="h-4 w-4 " aria-hidden="true" />
+            {isBalanceHidden ? (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
 
@@ -31,7 +57,9 @@ export default function SummaryCards({ summary, onOpenTransactionModal }) {
               </span>
               <div>
                 <span className="block text-xs text-white/70">Uang masuk</span>
-                <span className="text-sm font-semibold">{formatRupiah(summary.monthlyIncome)}</span>
+                <span className="text-sm font-semibold">
+                  {renderMaskedRupiah(summary.monthlyIncome, isBalanceHidden, "text-xs")}
+                </span>
               </div>
             </div>
 
@@ -41,7 +69,9 @@ export default function SummaryCards({ summary, onOpenTransactionModal }) {
               </span>
               <div>
                 <span className="block text-xs text-white/70">Uang keluar</span>
-                <span className="text-sm font-semibold">{formatRupiah(summary.monthlyExpense)}</span>
+                <span className="text-sm font-semibold">
+                  {renderMaskedRupiah(summary.monthlyExpense, isBalanceHidden, "text-xs")}
+                </span>
               </div>
             </div>
           </div>
@@ -63,7 +93,7 @@ export default function SummaryCards({ summary, onOpenTransactionModal }) {
             <div>
               <p className="text-sm text-brand-muted">Pengeluaran bulan ini</p>
               <p className="mt-2 text-2xl font-bold text-brand-dark sm:text-3xl">
-                {formatRupiah(summary.monthlyExpense)}
+                {renderMaskedRupiah(summary.monthlyExpense, isBalanceHidden, "text-lg sm:text-xl")}
               </p>
             </div>
 
@@ -75,7 +105,9 @@ export default function SummaryCards({ summary, onOpenTransactionModal }) {
           <div className="mt-5">
             <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-medium text-brand-muted">{expenseRatio}% dari uang masuk</span>
-              <span className="font-semibold text-brand-dark">{formatRupiah(summary.monthlyIncome)}</span>
+              <span className="font-semibold text-brand-dark">
+                {renderMaskedRupiah(summary.monthlyIncome, isBalanceHidden, "text-xs")}
+              </span>
             </div>
 
             <div

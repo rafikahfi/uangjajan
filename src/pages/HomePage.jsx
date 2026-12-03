@@ -15,6 +15,7 @@ export default function HomePage({
   onOpenDepositModal,
 }) {
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isBalanceHidden, setIsBalanceHidden] = useState(false);
 
   const { summary, recentActivities } = useMemo(() => computeFinancialMetrics(transactions), [transactions]);
 
@@ -75,17 +76,27 @@ export default function HomePage({
         </h1>
       </div>
 
-      <SummaryCards summary={summary} onOpenTransactionModal={onOpenTransactionModal} />
+      <SummaryCards
+        summary={summary}
+        isBalanceHidden={isBalanceHidden}
+        onToggleBalanceHidden={() => setIsBalanceHidden((prev) => !prev)}
+        onOpenTransactionModal={onOpenTransactionModal}
+      />
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <RecentActivityCard activities={recentActivities} onSeeAll={() => onNavigateTab?.("transaksi")} />
+          <RecentActivityCard
+            activities={recentActivities}
+            isBalanceHidden={isBalanceHidden}
+            onSeeAll={() => onNavigateTab?.("transaksi")}
+          />
         </div>
 
         <div className="lg:col-span-5">
           <GoalAndWeeklyCard
             targets={targets}
             goal={activeGoal}
+            isBalanceHidden={isBalanceHidden}
             onAddSaving={(targetItem) => onOpenDepositModal?.(targetItem ?? activeGoal)}
             onOpenWeeklyBudget={() => onNavigateTab?.("laporan")}
           />

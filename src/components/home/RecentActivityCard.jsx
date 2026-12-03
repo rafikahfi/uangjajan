@@ -8,7 +8,9 @@ const BADGE_STYLES = {
   purple: "bg-purple-100 text-purple-800",
 };
 
-export default function RecentActivityCard({ activities, onSeeAll }) {
+const MASKED_ACTIVITY_AMOUNT = "Rp ••••••••";
+
+export default function RecentActivityCard({ activities, isBalanceHidden = false, onSeeAll }) {
   return (
     <section
       aria-label="Aktivitas terbaru"
@@ -53,8 +55,14 @@ export default function RecentActivityCard({ activities, onSeeAll }) {
               </div>
 
               <span className={`shrink-0 text-sm font-bold ${isIncome ? "text-emerald-600" : "text-brand-dark"}`}>
-                {isIncome ? "+" : "-"}
-                {formatRupiah(item.amount)}
+                {isBalanceHidden ? (
+                  MASKED_ACTIVITY_AMOUNT
+                ) : (
+                  <>
+                    {isIncome ? "+" : "-"}
+                    {formatRupiah(item.amount)}
+                  </>
+                )}
               </span>
             </li>
           );

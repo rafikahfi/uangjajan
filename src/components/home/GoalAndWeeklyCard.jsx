@@ -1,9 +1,27 @@
-// src/components/home/GoalAndWeeklyCard.jsx
 import { useEffect, useState } from "react";
 import { Calendar, ChevronLeft, ChevronRight, Disc, Plus } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
 
-export default function GoalAndWeeklyCard({ targets = [], goal, onAddSaving, onOpenWeeklyBudget }) {
+function renderGoalRupiah(amount, isHidden, dotClass = "text-base sm:text-lg") {
+  if (!isHidden) {
+    return formatRupiah(amount);
+  }
+
+  return (
+    <span className="inline-flex items-baseline gap-1.5">
+      <span>Rp</span>
+      <span className={`font-bold tracking-widest ${dotClass}`}>••••••••</span>
+    </span>
+  );
+}
+
+export default function GoalAndWeeklyCard({
+  targets = [],
+  goal,
+  isBalanceHidden = false,
+  onAddSaving,
+  onOpenWeeklyBudget,
+}) {
   const list = targets.length > 0 ? targets : goal ? [goal] : [];
   const [activeIndex, setActiveIndex] = useState(0);
   const [resetTick, setResetTick] = useState(0);
@@ -86,13 +104,15 @@ export default function GoalAndWeeklyCard({ targets = [], goal, onAddSaving, onO
 
         <div className="mt-5">
           <p className="truncate text-sm font-medium text-brand-forest/80">{currentGoal.title}</p>
-          <p className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{formatRupiah(savedAmount)}</p>
+          <p className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            {renderGoalRupiah(savedAmount, isBalanceHidden, "text-lg sm:text-xl")}
+          </p>
         </div>
 
         <div className="mt-4">
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
             <span>{progressPercent}% terkumpul</span>
-            <span>{formatRupiah(targetAmount)}</span>
+            <span>{renderGoalRupiah(targetAmount, isBalanceHidden, "text-xs")}</span>
           </div>
 
           <div
