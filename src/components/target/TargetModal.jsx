@@ -22,13 +22,24 @@ export default function TargetModal({
   selectedTarget = null,
   onClose,
   onCreateTarget,
+  onUpdateTarget,
   onDepositTarget,
 }) {
-  const [title, setTitle] = useState("");
-  const [targetAmount, setTargetAmount] = useState("");
-  const [initialSaved, setInitialSaved] = useState("");
-  const [deadlineDate, setDeadlineDate] = useState("");
-  const [tone, setTone] = useState("forest");
+  const isDeposit = mode === "deposit" && Boolean(selectedTarget);
+  const isEdit = mode === "edit" && Boolean(selectedTarget);
+
+  const initialGoalNum = isEdit && selectedTarget ? Number(selectedTarget.targetAmount) || 0 : 0;
+  const initialSavedNum = isEdit && selectedTarget ? Number(selectedTarget.savedAmount) || 0 : 0;
+
+  const [title, setTitle] = useState(isEdit && selectedTarget ? selectedTarget.title || "" : "");
+  const [targetAmount, setTargetAmount] = useState(
+    initialGoalNum > 0 ? formatThousandsInput(String(initialGoalNum)) : "",
+  );
+  const [initialSaved, setInitialSaved] = useState(
+    isEdit && initialSavedNum > 0 ? formatThousandsInput(String(initialSavedNum)) : "",
+  );
+  const [deadlineDate, setDeadlineDate] = useState(isEdit && selectedTarget ? selectedTarget.deadlineDate || "" : "");
+  const [tone, setTone] = useState(isEdit && selectedTarget ? selectedTarget.tone || "forest" : "forest");
   const [depositAmount, setDepositAmount] = useState("");
   const [depositDate, setDepositDate] = useState(getTodayDateInput);
   const [errorMsg, setErrorMsg] = useState("");
@@ -69,13 +80,52 @@ export default function TargetModal({
       return;
     }
 
-    onCreateTarget({
+    const clampedSaved = Math.min(goalValue, savedValue);
+
+    onCreateTarget?.({
       id: `tgt-${Date.now()}`,
       title: cleanTitle,
-      savedAmount: savedValue,
+      savedAmount: clampedSaved,
       targetAmount: goalValue,
       deadlineDate: deadlineDate || "",
-      lastSavedDate: savedValue > 0 ? today : "",
+      lastSavedDate: clampedSaved > 0 ? today : "",
+      tone,
+    });
+
+    resetAndClose();
+  }
+
+  function handleEditSubmit(e) {
+    e.preventDefault();
+    if (!selectedTarget) return;
+
+    const cleanTitle = title.trim();
+    const goalValue = parseFormattedAmount(targetAmount);
+    const savedValue = parseFormattedAmount(initialSaved);
+
+    if (!cleanTitle) {
+      setErrorMsg("Isi nama target tabungan dulu.");
+      return;
+    }
+
+    if (!goalValue || goalValue <= 0) {
+      setErrorMsg("Target dana harus lebih dari 0.");
+      return;
+    }
+
+    if (savedValue < 0) {
+      setErrorMsg("Tabungan terkumpul tidak boleh negatif.");
+      return;
+    }
+
+    const clampedSaved = Math.min(goalValue, savedValue);
+
+    onUpdateTarget?.({
+      ...selectedTarget,
+      title: cleanTitle,
+      targetAmount: goalValue,
+      savedAmount: clampedSaved,
+      deadlineDate: deadlineDate || "",
       tone,
     });
 
@@ -92,11 +142,15 @@ export default function TargetModal({
       return;
     }
 
-    onDepositTarget(selectedTarget.id, addValue, depositDate || getTodayDateInput());
+    onDepositTarget?.(selectedTarget.id, addValue, depositDate || getTodayDateInput());
     resetAndClose();
   }
 
-  const isDeposit = mode === "deposit" && selectedTarget;
+  const modalHeading = isDeposit
+    ? `Nabung — ${selectedTarget.title}`
+    : isEdit
+      ? `Edit target — ${selectedTarget.title}`
+      : "Buat target baru";
 
   return (
     <div
@@ -108,7 +162,7 @@ export default function TargetModal({
       <div className="w-full max-w-md rounded-3xl border border-gray-100 bg-brand-surface p-6 shadow-lg">
         <div className="flex items-center justify-between gap-3">
           <h2 id="target-modal-title" className="text-lg font-bold text-brand-dark">
-            {isDeposit ? `Nabung — ${selectedTarget.title}` : "Buat target baru"}
+            {modalHeading}
           </h2>
           <button
             type="button"
@@ -186,7 +240,7 @@ export default function TargetModal({
             </div>
           </form>
         ) : (
-          <form onSubmit={handleCreateSubmit} className="mt-4 space-y-4">
+          <form onSubmit={isEdit ? handleEditSubmit : handleCreateSubmit} className="mt-4 space-y-4">
             <div>
               <label htmlFor="target-title" className="block text-xs font-semibold text-brand-dark">
                 Nama target
@@ -225,7 +279,7 @@ export default function TargetModal({
 
               <div>
                 <label htmlFor="target-initial" className="block text-xs font-semibold text-brand-dark">
-                  Tabungan awal (Rp, opsional)
+                  {isEdit ? "Tabungan terkumpul (Rp)" : "Tabungan awal (Rp, opsional)"}
                 </label>
                 <input
                   id="target-initial"
@@ -289,7 +343,7 @@ export default function TargetModal({
                 type="submit"
                 className="rounded-xl bg-brand-lime px-4 py-2 text-xs font-semibold text-brand-forest transition-opacity hover:opacity-90 cursor-pointer"
               >
-                Buat target
+                {isEdit ? "Simpan perubahan" : "Buat target"}
               </button>
             </div>
           </form>

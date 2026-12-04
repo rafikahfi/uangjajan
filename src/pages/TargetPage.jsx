@@ -7,6 +7,7 @@ export default function TargetPage({
   targets = INITIAL_TARGETS,
   onOpenTransactionModal,
   onOpenCreateTargetModal,
+  onOpenEditTargetModal,
   onOpenDepositModal,
   onDeleteTarget,
 }) {
@@ -36,6 +37,7 @@ export default function TargetPage({
             key={target.id}
             target={target}
             onDepositClick={onOpenDepositModal}
+            onEditTarget={onOpenEditTargetModal}
             onDeleteTarget={onDeleteTarget}
           />
         ))}

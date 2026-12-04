@@ -109,6 +109,15 @@ export default function App() {
     });
   }
 
+  function handleOpenEditTargetModal(targetItem) {
+    if (!targetItem) return;
+    setTargetModalState({
+      isOpen: true,
+      mode: "edit",
+      target: targetItem,
+    });
+  }
+
   function handleOpenDepositModal(targetItem) {
     if (!targetItem) return;
     setTargetModalState({
@@ -130,6 +139,11 @@ export default function App() {
     setActiveTab("target");
   }
 
+  function handleUpdateTarget(updatedTarget) {
+    if (!updatedTarget?.id) return;
+    setTargets((prev) => prev.map((item) => (item.id === updatedTarget.id ? { ...item, ...updatedTarget } : item)));
+  }
+
   function handleDeleteTarget(targetId) {
     if (!targetId) return;
     setTargets((prev) => prev.filter((item) => item.id !== targetId));
@@ -141,6 +155,9 @@ export default function App() {
         if (item.id !== targetId) return item;
         const currentSaved = Number(item.savedAmount) || 0;
         const goalCap = Number(item.targetAmount) || 0;
+        if (goalCap > 0 && currentSaved >= goalCap) {
+          return item;
+        }
         const nextSaved = goalCap > 0 ? Math.min(goalCap, currentSaved + addedAmount) : currentSaved + addedAmount;
         return {
           ...item,
@@ -186,6 +203,7 @@ export default function App() {
           targets={targets}
           onOpenTransactionModal={handleOpenTransactionModal}
           onOpenCreateTargetModal={handleOpenCreateTargetModal}
+          onOpenEditTargetModal={handleOpenEditTargetModal}
           onOpenDepositModal={handleOpenDepositModal}
           onDeleteTarget={handleDeleteTarget}
         />
@@ -203,11 +221,13 @@ export default function App() {
         onUpdateTransaction={handleUpdateTransaction}
       />
       <TargetModal
+        key={`${targetModalState.isOpen}-${targetModalState.mode}-${targetModalState.target?.id ?? "new"}`}
         isOpen={targetModalState.isOpen}
         mode={targetModalState.mode}
         selectedTarget={targetModalState.target}
         onClose={handleCloseTargetModal}
         onCreateTarget={handleCreateTarget}
+        onUpdateTarget={handleUpdateTarget}
         onDepositTarget={handleDepositTarget}
       />
     </div>
