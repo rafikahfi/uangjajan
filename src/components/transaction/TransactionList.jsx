@@ -152,28 +152,30 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
                     Icon: Wallet,
                   };
                   const IconComponent = tone.Icon;
+                  const amountText = `${isIncome ? "+" : "-"}${formatRupiah(item.amount)}`;
+                  const amountColorClass = isIncome ? "text-emerald-700" : "text-brand-dark";
 
                   return (
                     <li key={item.id} className="flex items-center justify-between gap-3 py-3.5 first:pt-2 last:pb-1">
-                      <div className="flex min-w-0 items-center gap-3.5">
+                      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-3.5">
                         <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone.badgeClass}`}
+                          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl sm:mt-0 ${tone.badgeClass}`}
                         >
                           <IconComponent className="h-4 w-4" aria-hidden="true" />
                         </span>
 
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-brand-dark">{item.title}</p>
                           <p className="truncate text-xs text-brand-muted">
                             {item.timeLabel} · {item.category}
                           </p>
+                          <p className={`mt-1 text-sm font-bold sm:hidden ${amountColorClass}`}>{amountText}</p>
                         </div>
                       </div>
 
                       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-                        <span className={`mr-1 text-sm font-bold ${isIncome ? "text-emerald-700" : "text-brand-dark"}`}>
-                          {isIncome ? "+" : "-"}
-                          {formatRupiah(item.amount)}
+                        <span className={`mr-1 hidden text-sm font-bold sm:inline ${amountColorClass}`}>
+                          {amountText}
                         </span>
 
                         {onEditItem && (
