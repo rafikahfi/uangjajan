@@ -14,7 +14,11 @@ const TARGET_STORAGE_KEY = "uangjajan_targets_v1";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("beranda");
-  const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
+  const [transactionModalState, setTransactionModalState] = useState({
+    isOpen: false,
+    mode: "create",
+    transaction: null,
+  });
 
   const [transactions, setTransactions] = useState(() => {
     try {
@@ -57,16 +61,39 @@ export default function App() {
   }, [targets]);
 
   function handleOpenTransactionModal() {
-    setIsTransactionModalOpen(true);
+    setTransactionModalState({
+      isOpen: true,
+      mode: "create",
+      transaction: null,
+    });
+  }
+
+  function handleOpenEditTransactionModal(targetTransaction) {
+    if (!targetTransaction) return;
+    setTransactionModalState({
+      isOpen: true,
+      mode: "edit",
+      transaction: targetTransaction,
+    });
   }
 
   function handleCloseTransactionModal() {
-    setIsTransactionModalOpen(false);
+    setTransactionModalState((prev) => ({
+      ...prev,
+      isOpen: false,
+    }));
   }
 
   function handleAddTransaction(newTransaction) {
     setTransactions((prev) => [newTransaction, ...prev]);
     setActiveTab("transaksi");
+  }
+
+  function handleUpdateTransaction(updatedTransaction) {
+    if (!updatedTransaction?.id) return;
+    setTransactions((prev) =>
+      prev.map((item) => (item.id === updatedTransaction.id ? { ...item, ...updatedTransaction } : item)),
+    );
   }
 
   function handleDeleteTransaction(transactionId) {
@@ -149,6 +176,7 @@ export default function App() {
         <TransactionPage
           transactions={transactions}
           onOpenTransactionModal={handleOpenTransactionModal}
+          onEditTransaction={handleOpenEditTransactionModal}
           onDeleteTransaction={handleDeleteTransaction}
         />
       )}
@@ -166,9 +194,13 @@ export default function App() {
         <ReportPage transactions={transactions} onOpenTransactionModal={handleOpenTransactionModal} />
       )}
       <TransactionModal
-        isOpen={isTransactionModalOpen}
+        key={`${transactionModalState.isOpen}-${transactionModalState.mode}-${transactionModalState.transaction?.id ?? "new"}`}
+        isOpen={transactionModalState.isOpen}
+        mode={transactionModalState.mode}
+        initialTransaction={transactionModalState.transaction}
         onClose={handleCloseTransactionModal}
         onAddTransaction={handleAddTransaction}
+        onUpdateTransaction={handleUpdateTransaction}
       />
       <TargetModal
         isOpen={targetModalState.isOpen}

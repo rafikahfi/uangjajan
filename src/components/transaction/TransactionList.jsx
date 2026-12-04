@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BookOpen, Calendar, Gamepad2, ShoppingBag, Trash2, Utensils, Wallet, X } from "lucide-react";
+import { BookOpen, Calendar, Gamepad2, Pencil, ShoppingBag, Trash2, Utensils, Wallet, X } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
 
 const TONE_MAP = {
@@ -68,7 +68,7 @@ function formatDaySectionHeading(dateKey) {
   return fullFormatted;
 }
 
-export default function TransactionList({ items = [], onDeleteItem }) {
+export default function TransactionList({ items = [], onEditItem, onDeleteItem }) {
   const [pendingDeleteItem, setPendingDeleteItem] = useState(null);
 
   const groupedByDate = useMemo(() => {
@@ -170,11 +170,22 @@ export default function TransactionList({ items = [], onDeleteItem }) {
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
-                        <span className={`text-sm font-bold ${isIncome ? "text-emerald-700" : "text-brand-dark"}`}>
+                      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+                        <span className={`mr-1 text-sm font-bold ${isIncome ? "text-emerald-700" : "text-brand-dark"}`}>
                           {isIncome ? "+" : "-"}
                           {formatRupiah(item.amount)}
                         </span>
+
+                        {onEditItem && (
+                          <button
+                            type="button"
+                            onClick={() => onEditItem(item)}
+                            aria-label={`Edit transaksi ${item.title}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-brand-muted transition-colors hover:bg-brand-forest/10 hover:text-brand-forest cursor-pointer"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
 
                         {onDeleteItem && (
                           <button

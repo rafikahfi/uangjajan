@@ -109,6 +109,7 @@ export default function TransactionPage({
   transactions = INITIAL_TRANSACTIONS,
   onOpenTransactionModal,
   onDeleteTransaction,
+  onEditTransaction,
 }) {
   const nowInitial = new Date();
   const [activeFilter, setActiveFilter] = useState(
@@ -216,7 +217,11 @@ export default function TransactionPage({
           onChangeYear={setSelectedYear}
           yearOptions={yearOptions}
         />
-        <TransactionList items={filteredTransactions} onDeleteItem={onDeleteTransaction} />
+        <TransactionList
+          items={filteredTransactions}
+          onEditItem={onEditTransaction}
+          onDeleteItem={onDeleteTransaction}
+        />
       </section>
     </main>
   );

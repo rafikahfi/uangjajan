@@ -34,6 +34,34 @@ const CATEGORY_STYLE_MAP = {
   },
 };
 
+function parseActivityTimestamp(trx, fallbackIndex) {
+  if (trx?.date && /^\d{4}-\d{2}-\d{2}$/.test(trx.date)) {
+    const [year, month, day] = trx.date.split("-").map(Number);
+    const timeMatch = String(trx?.timeLabel || "").match(/(\d{1,2}):(\d{2})/);
+    const hours = timeMatch ? Number(timeMatch[1]) : 0;
+    const minutes = timeMatch ? Number(timeMatch[2]) : 0;
+    return new Date(year, (month || 1) - 1, day || 1, hours, minutes).getTime();
+  }
+
+  const label = String(trx?.timeLabel || "").toLowerCase();
+  const now = new Date();
+  const timeMatch = label.match(/(\d{1,2}):(\d{2})/);
+  const hours = timeMatch ? Number(timeMatch[1]) : 0;
+  const minutes = timeMatch ? Number(timeMatch[2]) : 0;
+
+  if (label.includes("kemarin")) {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, hours, minutes).getTime();
+  }
+
+  const daysAgoMatch = label.match(/(\d+)\s*hari\s*lalu/);
+  if (daysAgoMatch) {
+    const daysAgo = Number(daysAgoMatch[1]);
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hours, minutes).getTime();
+  }
+
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes).getTime() - fallbackIndex;
+}
+
 function mapTransactionToActivity(trx, index) {
   const style = CATEGORY_STYLE_MAP[trx.category] ?? {
     badgeTone: "blue",
@@ -84,7 +112,21 @@ export function computeFinancialMetrics(transactions = []) {
     monthlyExpense,
   };
 
-  const mappedActivities = transactions.map(mapTransactionToActivity);
+  const sortedTransactions = transactions
+    .map((trx, index) => ({
+      trx,
+      index,
+      timestamp: parseActivityTimestamp(trx, index),
+    }))
+    .sort((a, b) => {
+      if (b.timestamp !== a.timestamp) {
+        return b.timestamp - a.timestamp;
+      }
+      return a.index - b.index;
+    })
+    .map((entry) => entry.trx);
+
+  const mappedActivities = sortedTransactions.map(mapTransactionToActivity);
   const recentActivities = mappedActivities.length > 0 ? mappedActivities.slice(0, 4) : RECENT_ACTIVITIES.slice(0, 4);
 
   const baseCategories = REPORT_SUMMARY?.categories ?? [];

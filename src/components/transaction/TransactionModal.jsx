@@ -31,12 +31,31 @@ function formatTransactionTimeLabel(dateStr, isToday) {
   return formattedDate;
 }
 
-export default function TransactionModal({ isOpen, onClose, onAddTransaction }) {
-  const [type, setType] = useState("expense");
-  const [title, setTitle] = useState("");
-  const [amount, setAmount] = useState("");
-  const [categoryLabel, setCategoryLabel] = useState("Makanan");
-  const [trxDate, setTrxDate] = useState(getTodayDateInput);
+export default function TransactionModal({
+  isOpen,
+  mode = "create",
+  initialTransaction = null,
+  onClose,
+  onAddTransaction,
+  onUpdateTransaction,
+}) {
+  const isEditMode = mode === "edit" && Boolean(initialTransaction);
+
+  const initialNumericVal = isEditMode && initialTransaction ? Math.abs(Number(initialTransaction.amount) || 0) : 0;
+
+  const [type, setType] = useState(
+    isEditMode && initialTransaction ? (Number(initialTransaction.amount) > 0 ? "income" : "expense") : "expense",
+  );
+  const [title, setTitle] = useState(isEditMode && initialTransaction ? initialTransaction.title || "" : "");
+  const [amount, setAmount] = useState(initialNumericVal > 0 ? formatThousandsInput(String(initialNumericVal)) : "");
+  const [categoryLabel, setCategoryLabel] = useState(
+    isEditMode && initialTransaction ? initialTransaction.category || "Makanan" : "Makanan",
+  );
+  const [trxDate, setTrxDate] = useState(
+    isEditMode && initialTransaction && /^\d{4}-\d{2}-\d{2}$/.test(initialTransaction.date || "")
+      ? initialTransaction.date
+      : getTodayDateInput,
+  );
   const [errorMsg, setErrorMsg] = useState("");
 
   if (!isOpen) return null;
@@ -84,19 +103,33 @@ export default function TransactionModal({ isOpen, onClose, onAddTransaction }) 
     const signedAmount = type === "income" ? Math.abs(numericAmount) : -Math.abs(numericAmount);
     const isToday = chosenDate === getTodayDateInput();
 
-    onAddTransaction({
-      id: `trx-${Date.now()}`,
-      title: cleanTitle,
-      category: foundCategory.label,
-      date: chosenDate,
-      timeLabel: formatTransactionTimeLabel(chosenDate, isToday),
-      amount: signedAmount,
-      tone: foundCategory.tone,
-    });
+    if (isEditMode && initialTransaction) {
+      const dateChanged = chosenDate !== initialTransaction.date;
+      const nextTimeLabel = dateChanged
+        ? formatTransactionTimeLabel(chosenDate, isToday)
+        : initialTransaction.timeLabel || formatTransactionTimeLabel(chosenDate, isToday);
 
-    setTitle("");
-    setAmount("");
-    setTrxDate(getTodayDateInput());
+      onUpdateTransaction?.({
+        ...initialTransaction,
+        title: cleanTitle,
+        category: foundCategory.label,
+        date: chosenDate,
+        timeLabel: nextTimeLabel,
+        amount: signedAmount,
+        tone: foundCategory.tone,
+      });
+    } else {
+      onAddTransaction?.({
+        id: `trx-${Date.now()}`,
+        title: cleanTitle,
+        category: foundCategory.label,
+        date: chosenDate,
+        timeLabel: formatTransactionTimeLabel(chosenDate, isToday),
+        amount: signedAmount,
+        tone: foundCategory.tone,
+      });
+    }
+
     setErrorMsg("");
     onClose();
   }
@@ -111,7 +144,7 @@ export default function TransactionModal({ isOpen, onClose, onAddTransaction }) 
       <div className="w-full max-w-md rounded-3xl border border-gray-100 bg-brand-surface p-6 shadow-lg">
         <div className="flex items-center justify-between gap-3">
           <h2 id="transaction-modal-title" className="text-lg font-bold text-brand-dark">
-            Tambah transaksi
+            {isEditMode ? "Edit transaksi" : "Tambah transaksi"}
           </h2>
           <button
             type="button"
@@ -227,7 +260,7 @@ export default function TransactionModal({ isOpen, onClose, onAddTransaction }) 
               type="submit"
               className="rounded-xl bg-brand-lime px-4 py-2 text-xs font-semibold text-brand-forest transition-opacity hover:opacity-90 cursor-pointer"
             >
-              Simpan transaksi
+              {isEditMode ? "Simpan perubahan" : "Simpan transaksi"}
             </button>
           </div>
         </form>
