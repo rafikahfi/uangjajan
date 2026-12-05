@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Navbar from "./components/navbar/Navbar";
+import useNotifications from "./hooks/useNotifications";
 import HomePage from "./pages/HomePage";
 import TransactionPage from "./pages/TransactionPage";
 import TargetPage from "./pages/TargetPage";
@@ -41,6 +42,12 @@ export default function App() {
       updateTarget,
       deleteTarget,
     });
+
+  const { notifications, unreadCount, markNotificationAsRead, markAllNotificationsAsRead } = useNotifications(
+    transactions,
+    targets,
+    periodStartDay,
+  );
 
   const [transactionModalState, setTransactionModalState] = useState({
     isOpen: false,
@@ -146,7 +153,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-brand-bg text-brand-dark">
-      <Navbar activeTab={activeTab} onSelectTab={setActiveTab} />
+      <Navbar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        notifications={notifications}
+        unreadCount={unreadCount}
+        onMarkNotificationAsRead={markNotificationAsRead}
+        onMarkAllNotificationsAsRead={markAllNotificationsAsRead}
+      />
 
       {activeTab === "beranda" && (
         <HomePage
