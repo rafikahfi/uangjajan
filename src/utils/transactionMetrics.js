@@ -103,19 +103,78 @@ function mapTransactionToActivity(trx, index) {
   };
 }
 
-function isCurrentMonth(dateString) {
+function normalizePeriodStartDay(value) {
+  const parsed = Number(value);
+
+  if (!Number.isFinite(parsed)) return 27;
+
+  return Math.min(31, Math.max(1, Math.floor(parsed)));
+}
+
+function getPeriodStartForMonth(year, monthIndex, startDay) {
+  const lastDayOfMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const actualDay = Math.min(startDay, lastDayOfMonth);
+
+  return new Date(year, monthIndex, actualDay);
+}
+
+function toISODate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function formatFinancialPeriodLabel(startDate, endDate) {
+  const formatter = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+  const startLabel = formatter.format(startDate);
+  const endLabel = formatter.format(endDate);
+
+  return `${startLabel} – ${endLabel}`;
+}
+
+export function getFinancialPeriod(startDay = 27, referenceDate = new Date()) {
+  const normalizedStartDay = normalizePeriodStartDay(startDay);
+
+  const today = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+
+  let startDate = getPeriodStartForMonth(today.getFullYear(), today.getMonth(), normalizedStartDay);
+
+  // Jika tanggal hari ini belum mencapai tanggal mulai periode,
+  // gunakan periode yang dimulai pada bulan sebelumnya.
+  if (today < startDate) {
+    startDate = getPeriodStartForMonth(today.getFullYear(), today.getMonth() - 1, normalizedStartDay);
+  }
+
+  const nextStartDate = getPeriodStartForMonth(startDate.getFullYear(), startDate.getMonth() + 1, normalizedStartDay);
+
+  const endDate = new Date(nextStartDate.getFullYear(), nextStartDate.getMonth(), nextStartDate.getDate() - 1);
+
+  return {
+    startDay: normalizedStartDay,
+    startDate: toISODate(startDate),
+    endDate: toISODate(endDate),
+    label: formatFinancialPeriodLabel(startDate, endDate),
+  };
+}
+
+function isWithinFinancialPeriod(dateString, period) {
   if (!dateString || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
     return false;
   }
 
-  const [year, month] = dateString.split("-").map(Number);
-  const now = new Date();
-
-  return year === now.getFullYear() && month === now.getMonth() + 1;
+  return dateString >= period.startDate && dateString <= period.endDate;
 }
 
-export function computeFinancialMetrics(transactions = [], targets = []) {
+export function computeFinancialMetrics(transactions = [], targets = [], periodStartDay = 27) {
   const validTransactions = Array.isArray(transactions) ? transactions : [];
+  const financialPeriod = getFinancialPeriod(periodStartDay);
 
   let totalIncome = 0;
   let totalExpense = 0;
@@ -126,18 +185,19 @@ export function computeFinancialMetrics(transactions = [], targets = []) {
 
   for (const trx of validTransactions) {
     const amount = Number(trx?.amount) || 0;
+    const isInCurrentPeriod = isWithinFinancialPeriod(trx?.date, financialPeriod);
 
     if (amount > 0) {
       totalIncome += amount;
 
-      if (isCurrentMonth(trx.date)) {
+      if (isInCurrentPeriod) {
         monthlyIncome += amount;
       }
     } else if (amount < 0) {
       const expense = Math.abs(amount);
       totalExpense += expense;
 
-      if (isCurrentMonth(trx.date)) {
+      if (isInCurrentPeriod) {
         monthlyExpense += expense;
 
         const categoryName = normalizeCategoryName(trx.category);
@@ -152,6 +212,9 @@ export function computeFinancialMetrics(transactions = [], targets = []) {
     totalBalance,
     monthlyIncome,
     monthlyExpense,
+    periodLabel: financialPeriod.label,
+    periodStartDate: financialPeriod.startDate,
+    periodEndDate: financialPeriod.endDate,
   };
 
   const sortedTransactions = validTransactions
@@ -221,23 +284,29 @@ export function computeFinancialMetrics(transactions = [], targets = []) {
   const isSavingsHealthy = actualSavings >= savingsBudget;
 
   let headline = "Belum ada data untuk dianalisis";
+
   let description = "Catat pemasukan dan pengeluaranmu untuk melihat analisis keuangan berdasarkan aturan 50/30/20.";
 
   if (monthlyIncome > 0) {
     headline = "Alokasi 50/30/20 cukup seimbang";
-    description = `Dari pemasukan bulanan, batas idealmu adalah Kebutuhan 50%, Keinginan 30%, dan Tabungan 20%. Saat ini tabungan/sisa uangmu sekitar ${savingsRatioOfIncome}% dari pemasukan.`;
+
+    description = `Dari pemasukan periode ini, batas idealmu adalah Kebutuhan 50%, Keinginan 30%, dan Tabungan 20%. Saat ini tabungan/sisa uangmu sekitar ${savingsRatioOfIncome}% dari pemasukan.`;
 
     if (isWantsOver && isNeedsOver) {
       headline = "Kebutuhan & keinginan lewat batas ideal";
+
       description = `Pengeluaran kebutuhan (${needsRatioOfIncome}% pemasukan) dan keinginan (${wantsRatioOfIncome}% pemasukan) sama-sama di atas porsi 50%/30%. Coba tahan belanja non-prioritas agar porsi tabungan 20% tetap terjaga.`;
     } else if (isWantsOver) {
       headline = "Porsi keinginan melewati batas 30%";
+
       description = `Keinginanmu sudah mencapai ${wantsRatioOfIncome}% dari pemasukan (batas ideal 30%). Kurangi jajan/hiburan ekstra supaya jatah tabungan 20% tidak tergerus.`;
     } else if (isNeedsOver) {
       headline = "Porsi kebutuhan melewati batas 50%";
+
       description = `Pengeluaran kebutuhan mencapai ${needsRatioOfIncome}% dari pemasukan (batas ideal 50%). Cek pos harian agar selisihnya bisa dialihkan ke tabungan.`;
     } else if (isSavingsHealthy) {
       headline = "Target tabungan 20% sudah tercapai!";
+
       description = `Mantap! Porsi tabungan/sisa danamu sudah ${savingsRatioOfIncome}% dari pemasukan (target ideal 20%), sementara kebutuhan dan keinginan masih terkendali.`;
     }
   }
@@ -275,6 +344,7 @@ export function computeFinancialMetrics(transactions = [], targets = []) {
     totalExpense: totalReportExpense,
     categories,
     allocationRule,
+    periodLabel: financialPeriod.label,
     smartSummary: {
       badgeLabel: "ATURAN 50 / 30 / 20",
       headline,

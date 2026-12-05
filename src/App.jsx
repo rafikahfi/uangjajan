@@ -4,6 +4,7 @@ import HomePage from "./pages/HomePage";
 import TransactionPage from "./pages/TransactionPage";
 import TargetPage from "./pages/TargetPage";
 import ReportPage from "./pages/ReportPage";
+import ProfilePage from "./pages/ProfilePage";
 import TransactionModal from "./components/transaction/TransactionModal/TransactionModal";
 import TargetModal from "./components/target/TargetModal/TargetModal";
 import useTransactions from "./hooks/useTransactions";
@@ -12,9 +13,16 @@ import useLocalStorage from "./hooks/useLocalStorage";
 import useSavings from "./hooks/useSavings";
 
 const ACTIVE_TAB_STORAGE_KEY = "uangjajan_active_tab";
+const FINANCIAL_SETTINGS_STORAGE_KEY = "uangjajan_financial_settings_v1";
 
 export default function App() {
   const [activeTab, setActiveTab] = useLocalStorage(ACTIVE_TAB_STORAGE_KEY, "beranda");
+
+  const [financialSettings, setFinancialSettings] = useLocalStorage(FINANCIAL_SETTINGS_STORAGE_KEY, {
+    periodStartDay: 27,
+  });
+
+  const periodStartDay = financialSettings?.periodStartDay ?? 27;
 
   const { transactions, addTransaction, updateTransaction, deleteTransaction, deleteTransactionsByTargetId } =
     useTransactions();
@@ -130,6 +138,10 @@ export default function App() {
     depositToTarget(targetId, addedAmount, depositDate);
   }
 
+  function handleUpdateFinancialSettings(updatedSettings) {
+    setFinancialSettings(updatedSettings);
+  }
+
   const primaryGoal = targets[0] ?? null;
 
   return (
@@ -141,6 +153,7 @@ export default function App() {
           transactions={transactions}
           targets={targets}
           activeGoal={primaryGoal}
+          periodStartDay={periodStartDay}
           onNavigateTab={setActiveTab}
           onOpenTransactionModal={handleOpenTransactionModal}
           onOpenCreateTargetModal={handleOpenCreateTargetModal}
@@ -169,7 +182,16 @@ export default function App() {
       )}
 
       {activeTab === "laporan" && (
-        <ReportPage transactions={transactions} targets={targets} onOpenTransactionModal={handleOpenTransactionModal} />
+        <ReportPage
+          transactions={transactions}
+          targets={targets}
+          periodStartDay={periodStartDay}
+          onOpenTransactionModal={handleOpenTransactionModal}
+        />
+      )}
+
+      {activeTab === "profil" && (
+        <ProfilePage financialSettings={financialSettings} onUpdateFinancialSettings={handleUpdateFinancialSettings} />
       )}
 
       <TransactionModal

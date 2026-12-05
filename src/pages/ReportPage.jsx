@@ -4,18 +4,25 @@ import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import ExpenseBreakdownCard from "../components/report/ExpenseBreakdownCard";
 import SmartSummaryCard from "../components/report/SmartSummaryCard";
 
-export default function ReportPage({ transactions = [], targets = [], onOpenTransactionModal }) {
-  const { computedReport } = useMemo(() => computeFinancialMetrics(transactions, targets), [transactions, targets]);
+export default function ReportPage({ transactions = [], targets = [], periodStartDay = 27, onOpenTransactionModal }) {
+  const { computedReport } = useMemo(
+    () => computeFinancialMetrics(transactions, targets, periodStartDay),
+    [transactions, targets, periodStartDay],
+  );
 
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-wider text-brand-forest uppercase">UANG JAJAN</p>
+
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-dark sm:text-3xl">Laporan</h1>
+
           <p className="mt-1 text-sm text-brand-muted">
-            Kenali pola pengeluaranmu tiap bulan dan temukan celah untuk lebih hemat.
+            Kenali pola pengeluaran dan alokasi keuanganmu berdasarkan periode keuangan.
           </p>
+
+          <p className="mt-2 text-xs font-semibold text-brand-forest">Periode berjalan: {computedReport.periodLabel}</p>
         </div>
 
         <button
@@ -31,6 +38,7 @@ export default function ReportPage({ transactions = [], targets = [], onOpenTran
 
       <section aria-label="Ringkasan laporan keuangan" className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <ExpenseBreakdownCard report={computedReport} />
+
         <SmartSummaryCard smartSummary={computedReport.smartSummary} allocationRule={computedReport.allocationRule} />
       </section>
     </main>

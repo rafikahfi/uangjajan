@@ -5,10 +5,12 @@ import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import SummaryCards from "../components/home/SummaryCards";
 import RecentActivityCard from "../components/home/RecentActivityCard";
 import GoalAndWeeklyCard from "../components/home/GoalAndWeeklyCard/GoalAndWeeklyCard";
+
 export default function HomePage({
   transactions = [],
   targets = [],
   activeGoal = null,
+  periodStartDay = 27,
   onNavigateTab,
   onOpenTransactionModal,
   onOpenCreateTargetModal,
@@ -17,7 +19,10 @@ export default function HomePage({
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
 
-  const { summary, recentActivities } = useMemo(() => computeFinancialMetrics(transactions), [transactions]);
+  const { summary, recentActivities } = useMemo(
+    () => computeFinancialMetrics(transactions, targets, periodStartDay),
+    [transactions, targets, periodStartDay],
+  );
 
   const hasTargets = Array.isArray(targets) && targets.length > 0;
 

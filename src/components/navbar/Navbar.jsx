@@ -9,10 +9,14 @@ export default function Navbar({ activeTab, onSelectTab }) {
     onSelectTab("beranda");
   }
 
+  function handleOpenProfile() {
+    onSelectTab("profil");
+  }
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-gray-100 bg-brand-surface/95 px-4 py-3.5 shadow-2xs backdrop-blur-xs sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-6-xl items-center justify-between ">
+        <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-8">
             <a
               href="#beranda"
@@ -24,6 +28,7 @@ export default function Navbar({ activeTab, onSelectTab }) {
               </span>
               <span>UangJajan</span>
             </a>
+
             <nav aria-label="Navigasi Utama" className="hidden items-center gap-1 md:flex">
               {NAV_ITEMS.map((item) => (
                 <NavItem
@@ -36,9 +41,11 @@ export default function Navbar({ activeTab, onSelectTab }) {
               ))}
             </nav>
           </div>
+
           <div className="hidden md:block">
-            <UserMenu />
+            <UserMenu onNavigateProfile={handleOpenProfile} />
           </div>
+
           <div className="flex items-center gap-2 md:hidden">
             <button
               type="button"
@@ -47,12 +54,19 @@ export default function Navbar({ activeTab, onSelectTab }) {
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-200 text-xs font-bold text-orange-900">
+
+            <button
+              type="button"
+              onClick={handleOpenProfile}
+              aria-label="Buka profil"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-200 text-xs font-bold text-orange-900 cursor-pointer"
+            >
               R
-            </span>
+            </button>
           </div>
         </div>
       </header>
+
       <nav
         aria-label="Navigasi mobile"
         className="fixed right-4 bottom-4 left-4 z-50 flex justify-around rounded-2xl bg-brand-forest p-2 shadow-lg md:hidden"

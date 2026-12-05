@@ -91,7 +91,7 @@ export default function SummaryCards({
         <div>
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-sm text-brand-muted">Pengeluaran bulan ini</p>
+              <p className="text-sm text-brand-muted">Pengeluaran periode ini</p>
               <p className="mt-2 text-2xl font-bold text-brand-dark sm:text-3xl">
                 {renderMaskedRupiah(summary.monthlyExpense, isBalanceHidden, "text-lg sm:text-xl")}
               </p>
@@ -115,7 +115,7 @@ export default function SummaryCards({
               aria-valuenow={expenseRatio}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Persentase pengeluaran bulan ini terhadap uang masuk"
+              aria-label="Persentase pengeluaran periode ini terhadap uang masuk"
               className="h-2 w-full overflow-hidden rounded-full bg-gray-100"
             >
               <div
