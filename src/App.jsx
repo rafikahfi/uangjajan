@@ -168,12 +168,7 @@ export default function App() {
     );
   }
 
-  const primaryGoal = targets[0] ?? {
-    id: "fallback",
-    title: "Target tabungan",
-    savedAmount: 0,
-    targetAmount: 1000000,
-  };
+  const primaryGoal = targets[0] ?? null;
 
   return (
     <div className="min-h-screen bg-brand-bg text-brand-dark">
@@ -186,6 +181,7 @@ export default function App() {
           activeGoal={primaryGoal}
           onNavigateTab={setActiveTab}
           onOpenTransactionModal={handleOpenTransactionModal}
+          onOpenCreateTargetModal={handleOpenCreateTargetModal}
           onOpenDepositModal={handleOpenDepositModal}
         />
       )}

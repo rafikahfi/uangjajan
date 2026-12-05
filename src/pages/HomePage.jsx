@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { ACTIVE_GOAL, DASHBOARD_SUMMARY } from "../constants/dashboardData";
+import { DASHBOARD_SUMMARY } from "../constants/dashboardData";
 import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import SummaryCards from "../components/home/SummaryCards";
 import RecentActivityCard from "../components/home/RecentActivityCard";
@@ -9,15 +9,18 @@ import GoalAndWeeklyCard from "../components/home/GoalAndWeeklyCard";
 export default function HomePage({
   transactions = [],
   targets = [],
-  activeGoal = ACTIVE_GOAL,
+  activeGoal = null,
   onNavigateTab,
   onOpenTransactionModal,
+  onOpenCreateTargetModal,
   onOpenDepositModal,
 }) {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
 
   const { summary, recentActivities } = useMemo(() => computeFinancialMetrics(transactions), [transactions]);
+
+  const hasTargets = Array.isArray(targets) && targets.length > 0;
 
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
@@ -96,8 +99,13 @@ export default function HomePage({
           <GoalAndWeeklyCard
             targets={targets}
             goal={activeGoal}
+            hasTargets={hasTargets}
             isBalanceHidden={isBalanceHidden}
-            onAddSaving={(targetItem) => onOpenDepositModal?.(targetItem ?? activeGoal)}
+            onCreateTargetClick={() => onOpenCreateTargetModal?.()}
+            onAddSaving={(targetItem) => {
+              const chosen = targetItem ?? activeGoal;
+              if (chosen) onOpenDepositModal?.(chosen);
+            }}
             onOpenWeeklyBudget={() => onNavigateTab?.("laporan")}
           />
         </div>

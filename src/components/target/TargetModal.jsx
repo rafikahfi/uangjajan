@@ -80,15 +80,18 @@ export default function TargetModal({
       return;
     }
 
-    const clampedSaved = Math.min(goalValue, savedValue);
+    if (savedValue > goalValue) {
+      setErrorMsg("Tabungan awal tidak boleh lebih besar daripada target dana.");
+      return;
+    }
 
     onCreateTarget?.({
       id: `tgt-${Date.now()}`,
       title: cleanTitle,
-      savedAmount: clampedSaved,
+      savedAmount: savedValue,
       targetAmount: goalValue,
       deadlineDate: deadlineDate || "",
-      lastSavedDate: clampedSaved > 0 ? today : "",
+      lastSavedDate: savedValue > 0 ? today : "",
       tone,
     });
 
@@ -118,13 +121,16 @@ export default function TargetModal({
       return;
     }
 
-    const clampedSaved = Math.min(goalValue, savedValue);
+    if (savedValue > goalValue) {
+      setErrorMsg("Tabungan terkumpul tidak boleh lebih besar daripada target dana.");
+      return;
+    }
 
     onUpdateTarget?.({
       ...selectedTarget,
       title: cleanTitle,
       targetAmount: goalValue,
-      savedAmount: clampedSaved,
+      savedAmount: savedValue,
       deadlineDate: deadlineDate || "",
       tone,
     });
