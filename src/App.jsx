@@ -1,41 +1,43 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Navbar from "./components/navbar/Navbar";
 import HomePage from "./pages/HomePage";
 import TransactionPage from "./pages/TransactionPage";
 import TargetPage from "./pages/TargetPage";
 import ReportPage from "./pages/ReportPage";
-import TransactionModal from "./components/transaction/TransactionModal";
-import TargetModal from "./components/target/TargetModal";
-import { INITIAL_TRANSACTIONS } from "./constants/transactionData";
-import { INITIAL_TARGETS } from "./constants/targetData";
+import TransactionModal from "./components/transaction/TransactionModal/TransactionModal";
+import TargetModal from "./components/target/TargetModal/TargetModal";
+import useTransactions from "./hooks/useTransactions";
+import useTargets from "./hooks/useTargets";
+import useLocalStorage from "./hooks/useLocalStorage";
+import useSavings from "./hooks/useSavings";
 
-const TRX_STORAGE_KEY = "uangjajan_transactions_v2";
-const TARGET_STORAGE_KEY = "uangjajan_targets_v1";
+const ACTIVE_TAB_STORAGE_KEY = "uangjajan_active_tab";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("beranda");
+  const [activeTab, setActiveTab] = useLocalStorage(ACTIVE_TAB_STORAGE_KEY, "beranda");
+
+  const { transactions, addTransaction, updateTransaction, deleteTransaction, deleteTransactionsByTargetId } =
+    useTransactions();
+
+  const { targets, createTarget, updateTarget, deleteTarget } = useTargets();
+
+  const { createTargetWithInitialSaving, depositToTarget, editTransaction, removeTransaction, removeTarget } =
+    useSavings({
+      transactions,
+      targets,
+      addTransaction,
+      updateTransaction,
+      deleteTransaction,
+      deleteTransactionsByTargetId,
+      createTarget,
+      updateTarget,
+      deleteTarget,
+    });
+
   const [transactionModalState, setTransactionModalState] = useState({
     isOpen: false,
     mode: "create",
     transaction: null,
-  });
-
-  const [transactions, setTransactions] = useState(() => {
-    try {
-      const saved = localStorage.getItem(TRX_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_TRANSACTIONS;
-    } catch {
-      return INITIAL_TRANSACTIONS;
-    }
-  });
-
-  const [targets, setTargets] = useState(() => {
-    try {
-      const saved = localStorage.getItem(TARGET_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_TARGETS;
-    } catch {
-      return INITIAL_TARGETS;
-    }
   });
 
   const [targetModalState, setTargetModalState] = useState({
@@ -44,22 +46,7 @@ export default function App() {
     target: null,
   });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(TRX_STORAGE_KEY, JSON.stringify(transactions));
-    } catch {
-      // Abaikan jika storage penuh atau diblokir browser
-    }
-  }, [transactions]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(TARGET_STORAGE_KEY, JSON.stringify(targets));
-    } catch {
-      // Abaikan jika storage penuh atau diblokir browser
-    }
-  }, [targets]);
-
+  // Transaction modal handlers
   function handleOpenTransactionModal() {
     setTransactionModalState({
       isOpen: true,
@@ -70,6 +57,7 @@ export default function App() {
 
   function handleOpenEditTransactionModal(targetTransaction) {
     if (!targetTransaction) return;
+
     setTransactionModalState({
       isOpen: true,
       mode: "edit",
@@ -85,22 +73,19 @@ export default function App() {
   }
 
   function handleAddTransaction(newTransaction) {
-    setTransactions((prev) => [newTransaction, ...prev]);
+    addTransaction(newTransaction);
     setActiveTab("transaksi");
   }
 
   function handleUpdateTransaction(updatedTransaction) {
-    if (!updatedTransaction?.id) return;
-    setTransactions((prev) =>
-      prev.map((item) => (item.id === updatedTransaction.id ? { ...item, ...updatedTransaction } : item)),
-    );
+    editTransaction(updatedTransaction);
   }
 
   function handleDeleteTransaction(transactionId) {
-    if (!transactionId) return;
-    setTransactions((prev) => prev.filter((item) => item.id !== transactionId));
+    removeTransaction(transactionId);
   }
 
+  // Target modal handlers
   function handleOpenCreateTargetModal() {
     setTargetModalState({
       isOpen: true,
@@ -111,6 +96,7 @@ export default function App() {
 
   function handleOpenEditTargetModal(targetItem) {
     if (!targetItem) return;
+
     setTargetModalState({
       isOpen: true,
       mode: "edit",
@@ -120,6 +106,7 @@ export default function App() {
 
   function handleOpenDepositModal(targetItem) {
     if (!targetItem) return;
+
     setTargetModalState({
       isOpen: true,
       mode: "deposit",
@@ -135,37 +122,12 @@ export default function App() {
   }
 
   function handleCreateTarget(newTarget) {
-    setTargets((prev) => [...prev, newTarget]);
+    createTargetWithInitialSaving(newTarget);
     setActiveTab("target");
   }
 
-  function handleUpdateTarget(updatedTarget) {
-    if (!updatedTarget?.id) return;
-    setTargets((prev) => prev.map((item) => (item.id === updatedTarget.id ? { ...item, ...updatedTarget } : item)));
-  }
-
-  function handleDeleteTarget(targetId) {
-    if (!targetId) return;
-    setTargets((prev) => prev.filter((item) => item.id !== targetId));
-  }
-
   function handleDepositTarget(targetId, addedAmount, depositDate) {
-    setTargets((prev) =>
-      prev.map((item) => {
-        if (item.id !== targetId) return item;
-        const currentSaved = Number(item.savedAmount) || 0;
-        const goalCap = Number(item.targetAmount) || 0;
-        if (goalCap > 0 && currentSaved >= goalCap) {
-          return item;
-        }
-        const nextSaved = goalCap > 0 ? Math.min(goalCap, currentSaved + addedAmount) : currentSaved + addedAmount;
-        return {
-          ...item,
-          savedAmount: nextSaved,
-          lastSavedDate: depositDate || item.lastSavedDate || "",
-        };
-      }),
-    );
+    depositToTarget(targetId, addedAmount, depositDate);
   }
 
   const primaryGoal = targets[0] ?? null;
@@ -185,6 +147,7 @@ export default function App() {
           onOpenDepositModal={handleOpenDepositModal}
         />
       )}
+
       {activeTab === "transaksi" && (
         <TransactionPage
           transactions={transactions}
@@ -201,12 +164,14 @@ export default function App() {
           onOpenCreateTargetModal={handleOpenCreateTargetModal}
           onOpenEditTargetModal={handleOpenEditTargetModal}
           onOpenDepositModal={handleOpenDepositModal}
-          onDeleteTarget={handleDeleteTarget}
+          onDeleteTarget={removeTarget}
         />
       )}
+
       {activeTab === "laporan" && (
-        <ReportPage transactions={transactions} onOpenTransactionModal={handleOpenTransactionModal} />
+        <ReportPage transactions={transactions} targets={targets} onOpenTransactionModal={handleOpenTransactionModal} />
       )}
+
       <TransactionModal
         key={`${transactionModalState.isOpen}-${transactionModalState.mode}-${transactionModalState.transaction?.id ?? "new"}`}
         isOpen={transactionModalState.isOpen}
@@ -216,6 +181,7 @@ export default function App() {
         onAddTransaction={handleAddTransaction}
         onUpdateTransaction={handleUpdateTransaction}
       />
+
       <TargetModal
         key={`${targetModalState.isOpen}-${targetModalState.mode}-${targetModalState.target?.id ?? "new"}`}
         isOpen={targetModalState.isOpen}
@@ -223,7 +189,7 @@ export default function App() {
         selectedTarget={targetModalState.target}
         onClose={handleCloseTargetModal}
         onCreateTarget={handleCreateTarget}
-        onUpdateTarget={handleUpdateTarget}
+        onUpdateTarget={updateTarget}
         onDepositTarget={handleDepositTarget}
       />
     </div>

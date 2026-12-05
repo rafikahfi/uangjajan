@@ -1,6 +1,3 @@
-import { DASHBOARD_SUMMARY, RECENT_ACTIVITIES } from "../constants/dashboardData";
-import { REPORT_SUMMARY } from "../constants/reportData";
-
 const CATEGORY_STYLE_MAP = {
   Makanan: {
     dotClass: "bg-orange-400",
@@ -42,18 +39,22 @@ const CATEGORY_STYLE_MAP = {
 function normalizeCategoryName(rawCategory) {
   const cleaned = String(rawCategory || "").trim();
   if (!cleaned) return "Belanja";
+
   if (cleaned.toLowerCase() === "makanan dan minuman" || cleaned.toLowerCase() === "makanan") {
-    return "Makanan dan Minuman";
+    return "Makanan";
   }
+
   return cleaned;
 }
 
 function getBucketForCategory(categoryName) {
   const normalized = normalizeCategoryName(categoryName);
   const mapped = CATEGORY_STYLE_MAP[normalized]?.bucket;
+
   if (mapped) return mapped;
 
   const lower = normalized.toLowerCase();
+
   if (
     lower.includes("makan") ||
     lower.includes("minum") ||
@@ -66,6 +67,7 @@ function getBucketForCategory(categoryName) {
   ) {
     return "needs";
   }
+
   return "wants";
 }
 
@@ -75,26 +77,11 @@ function parseActivityTimestamp(trx, fallbackIndex) {
     const timeMatch = String(trx?.timeLabel || "").match(/(\d{1,2}):(\d{2})/);
     const hours = timeMatch ? Number(timeMatch[1]) : 0;
     const minutes = timeMatch ? Number(timeMatch[2]) : 0;
-    return new Date(year, (month || 1) - 1, day || 1, hours, minutes).getTime();
+
+    return new Date(year, month - 1, day, hours, minutes).getTime();
   }
 
-  const label = String(trx?.timeLabel || "").toLowerCase();
-  const now = new Date();
-  const timeMatch = label.match(/(\d{1,2}):(\d{2})/);
-  const hours = timeMatch ? Number(timeMatch[1]) : 0;
-  const minutes = timeMatch ? Number(timeMatch[2]) : 0;
-
-  if (label.includes("kemarin")) {
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, hours, minutes).getTime();
-  }
-
-  const daysAgoMatch = label.match(/(\d+)\s*hari\s*lalu/);
-  if (daysAgoMatch) {
-    const daysAgo = Number(daysAgoMatch[1]);
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hours, minutes).getTime();
-  }
-
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes).getTime() - fallbackIndex;
+  return -fallbackIndex;
 }
 
 function mapTransactionToActivity(trx, index) {
@@ -116,39 +103,58 @@ function mapTransactionToActivity(trx, index) {
   };
 }
 
-export function computeFinancialMetrics(transactions = [], targets = []) {
-  let addedIncome = 0;
-  let addedExpense = 0;
-  const extraByCategory = {};
+function isCurrentMonth(dateString) {
+  if (!dateString || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return false;
+  }
 
-  for (const trx of transactions) {
-    const val = Number(trx?.amount) || 0;
-    if (val > 0) {
-      addedIncome += val;
-    } else if (val < 0) {
-      const absVal = Math.abs(val);
-      addedExpense += absVal;
-      const catName = normalizeCategoryName(trx?.category || "Belanja");
-      extraByCategory[catName] = (extraByCategory[catName] || 0) + absVal;
+  const [year, month] = dateString.split("-").map(Number);
+  const now = new Date();
+
+  return year === now.getFullYear() && month === now.getMonth() + 1;
+}
+
+export function computeFinancialMetrics(transactions = [], targets = []) {
+  const validTransactions = Array.isArray(transactions) ? transactions : [];
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+  let monthlyIncome = 0;
+  let monthlyExpense = 0;
+
+  const monthlyCategories = {};
+
+  for (const trx of validTransactions) {
+    const amount = Number(trx?.amount) || 0;
+
+    if (amount > 0) {
+      totalIncome += amount;
+
+      if (isCurrentMonth(trx.date)) {
+        monthlyIncome += amount;
+      }
+    } else if (amount < 0) {
+      const expense = Math.abs(amount);
+      totalExpense += expense;
+
+      if (isCurrentMonth(trx.date)) {
+        monthlyExpense += expense;
+
+        const categoryName = normalizeCategoryName(trx.category);
+        monthlyCategories[categoryName] = (monthlyCategories[categoryName] || 0) + expense;
+      }
     }
   }
 
-  const baseIncome = Number(DASHBOARD_SUMMARY.monthlyIncome) || 0;
-  const baseExpense = Number(DASHBOARD_SUMMARY.monthlyExpense) || 0;
-  const baseBalance = Number(DASHBOARD_SUMMARY.totalBalance) || 0;
-
-  const monthlyIncome = baseIncome + addedIncome;
-  const monthlyExpense = baseExpense + addedExpense;
-  const totalBalance = baseBalance + addedIncome - addedExpense;
+  const totalBalance = totalIncome - totalExpense;
 
   const summary = {
-    ...DASHBOARD_SUMMARY,
     totalBalance,
     monthlyIncome,
     monthlyExpense,
   };
 
-  const sortedTransactions = transactions
+  const sortedTransactions = validTransactions
     .map((trx, index) => ({
       trx,
       index,
@@ -158,75 +164,38 @@ export function computeFinancialMetrics(transactions = [], targets = []) {
       if (b.timestamp !== a.timestamp) {
         return b.timestamp - a.timestamp;
       }
+
       return a.index - b.index;
     })
     .map((entry) => entry.trx);
 
-  const mappedActivities = sortedTransactions.map(mapTransactionToActivity);
-  const recentActivities = mappedActivities.length > 0 ? mappedActivities.slice(0, 4) : RECENT_ACTIVITIES.slice(0, 4);
+  const recentActivities = sortedTransactions.slice(0, 4).map(mapTransactionToActivity);
 
-  const baseCategories = REPORT_SUMMARY?.categories ?? [];
-  const mergedCategoriesMap = new Map();
+  const totalReportExpense = monthlyExpense;
 
-  for (const cat of baseCategories) {
-    const normalizedName = normalizeCategoryName(cat.name);
-    const style = CATEGORY_STYLE_MAP[normalizedName] ?? {
-      dotClass: cat.dotClass || "bg-emerald-500",
-      barClass: cat.barClass || "bg-emerald-500",
-    };
-    const existing = mergedCategoriesMap.get(normalizedName);
-    mergedCategoriesMap.set(normalizedName, {
-      id: existing?.id || cat.id || `cat-${normalizedName.toLowerCase().replace(/\s+/g, "-")}`,
-      name: normalizedName,
-      amount: (existing?.amount || 0) + (Number(cat.amount) || 0),
-      percentage: 0,
-      dotClass: style.dotClass,
-      barClass: style.barClass,
-    });
-  }
+  const categories = Object.entries(monthlyCategories)
+    .map(([name, amount]) => {
+      const style = CATEGORY_STYLE_MAP[name] ?? {};
 
-  for (const [catName, extraAmt] of Object.entries(extraByCategory)) {
-    const existing = mergedCategoriesMap.get(catName);
-    if (existing) {
-      mergedCategoriesMap.set(catName, {
-        ...existing,
-        amount: existing.amount + extraAmt,
-      });
-    } else {
-      const style = CATEGORY_STYLE_MAP[catName] ?? {
-        dotClass: "bg-emerald-500",
-        barClass: "bg-emerald-500",
-      };
-      mergedCategoriesMap.set(catName, {
-        id: `cat-${catName.toLowerCase().replace(/\s+/g, "-")}`,
-        name: catName,
-        amount: extraAmt,
-        percentage: 0,
-        dotClass: style.dotClass,
-        barClass: style.barClass,
-      });
-    }
-  }
-
-  const totalReportExpense = (Number(REPORT_SUMMARY?.totalExpense) || 0) + addedExpense;
-
-  const categories = Array.from(mergedCategoriesMap.values())
-    .sort((a, b) => b.amount - a.amount)
-    .map((cat) => {
-      const pct = totalReportExpense > 0 ? Math.min(100, Math.round((cat.amount / totalReportExpense) * 100)) : 0;
       return {
-        ...cat,
-        percentage: pct,
+        id: `cat-${name.toLowerCase().replace(/\s+/g, "-")}`,
+        name,
+        amount,
+        percentage: totalReportExpense > 0 ? Math.round((amount / totalReportExpense) * 100) : 0,
+        dotClass: style.dotClass || "bg-emerald-500",
+        barClass: style.barClass || "bg-emerald-500",
       };
-    });
+    })
+    .sort((a, b) => b.amount - a.amount);
 
   let needsActual = 0;
   let wantsActual = 0;
-  for (const cat of categories) {
-    if (getBucketForCategory(cat.name) === "needs") {
-      needsActual += cat.amount;
+
+  for (const category of categories) {
+    if (getBucketForCategory(category.name) === "needs") {
+      needsActual += category.amount;
     } else {
-      wantsActual += cat.amount;
+      wantsActual += category.amount;
     }
   }
 
@@ -236,33 +205,41 @@ export function computeFinancialMetrics(transactions = [], targets = []) {
 
   const netCashflow = monthlyIncome - monthlyExpense;
   const actualSavings = Math.max(0, netCashflow);
+
   const savedInGoals = Array.isArray(targets)
     ? targets.reduce((sum, item) => sum + (Number(item?.savedAmount) || 0), 0)
     : 0;
 
   const needsRatioOfIncome = monthlyIncome > 0 ? Math.round((needsActual / monthlyIncome) * 100) : 0;
+
   const wantsRatioOfIncome = monthlyIncome > 0 ? Math.round((wantsActual / monthlyIncome) * 100) : 0;
+
   const savingsRatioOfIncome = monthlyIncome > 0 ? Math.round((actualSavings / monthlyIncome) * 100) : 0;
 
   const isWantsOver = wantsActual > wantsBudget;
   const isNeedsOver = needsActual > needsBudget;
   const isSavingsHealthy = actualSavings >= savingsBudget;
 
-  let headline = "Alokasi 50/30/20 cukup seimbang";
-  let description = `Dari pemasukan bulanan, batas idealmu adalah Kebutuhan 50%, Keinginan 30%, dan Tabungan 20%. Saat ini tabungan/sisa uangmu sekitar ${savingsRatioOfIncome}% dari pemasukan.`;
+  let headline = "Belum ada data untuk dianalisis";
+  let description = "Catat pemasukan dan pengeluaranmu untuk melihat analisis keuangan berdasarkan aturan 50/30/20.";
 
-  if (isWantsOver && isNeedsOver) {
-    headline = "Kebutuhan & keinginan lewat batas ideal";
-    description = `Pengeluaran kebutuhan (${needsRatioOfIncome}% pemasukan) dan keinginan (${wantsRatioOfIncome}% pemasukan) sama-sama di atas porsi 50%/30%. Coba tahan belanja non-prioritas agar porsi tabungan 20% tetap terjaga.`;
-  } else if (isWantsOver) {
-    headline = "Porsi keinginan melewati batas 30%";
-    description = `Keinginanmu sudah mencapai ${wantsRatioOfIncome}% dari pemasukan (batas ideal 30%). Kurangi jajan/hiburan ekstra supaya jatah tabungan 20% tidak tergerus.`;
-  } else if (isNeedsOver) {
-    headline = "Porsi kebutuhan melewati batas 50%";
-    description = `Pengeluaran kebutuhan mencapai ${needsRatioOfIncome}% dari pemasukan (batas ideal 50%). Cek pos harian agar selisihnya bisa dialihkan ke tabungan.`;
-  } else if (isSavingsHealthy) {
-    headline = "Target tabungan 20% sudah tercapai!";
-    description = `Mantap! Porsi tabungan/sisa danamu sudah ${savingsRatioOfIncome}% dari pemasukan (target ideal 20%), sementara kebutuhan dan keinginan masih terkendali.`;
+  if (monthlyIncome > 0) {
+    headline = "Alokasi 50/30/20 cukup seimbang";
+    description = `Dari pemasukan bulanan, batas idealmu adalah Kebutuhan 50%, Keinginan 30%, dan Tabungan 20%. Saat ini tabungan/sisa uangmu sekitar ${savingsRatioOfIncome}% dari pemasukan.`;
+
+    if (isWantsOver && isNeedsOver) {
+      headline = "Kebutuhan & keinginan lewat batas ideal";
+      description = `Pengeluaran kebutuhan (${needsRatioOfIncome}% pemasukan) dan keinginan (${wantsRatioOfIncome}% pemasukan) sama-sama di atas porsi 50%/30%. Coba tahan belanja non-prioritas agar porsi tabungan 20% tetap terjaga.`;
+    } else if (isWantsOver) {
+      headline = "Porsi keinginan melewati batas 30%";
+      description = `Keinginanmu sudah mencapai ${wantsRatioOfIncome}% dari pemasukan (batas ideal 30%). Kurangi jajan/hiburan ekstra supaya jatah tabungan 20% tidak tergerus.`;
+    } else if (isNeedsOver) {
+      headline = "Porsi kebutuhan melewati batas 50%";
+      description = `Pengeluaran kebutuhan mencapai ${needsRatioOfIncome}% dari pemasukan (batas ideal 50%). Cek pos harian agar selisihnya bisa dialihkan ke tabungan.`;
+    } else if (isSavingsHealthy) {
+      headline = "Target tabungan 20% sudah tercapai!";
+      description = `Mantap! Porsi tabungan/sisa danamu sudah ${savingsRatioOfIncome}% dari pemasukan (target ideal 20%), sementara kebutuhan dan keinginan masih terkendali.`;
+    }
   }
 
   const allocationRule = {
@@ -295,12 +272,10 @@ export function computeFinancialMetrics(transactions = [], targets = []) {
   };
 
   const computedReport = {
-    ...REPORT_SUMMARY,
     totalExpense: totalReportExpense,
     categories,
     allocationRule,
     smartSummary: {
-      ...REPORT_SUMMARY.smartSummary,
       badgeLabel: "ATURAN 50 / 30 / 20",
       headline,
       description,

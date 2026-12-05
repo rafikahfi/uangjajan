@@ -4,8 +4,7 @@ import { DASHBOARD_SUMMARY } from "../constants/dashboardData";
 import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import SummaryCards from "../components/home/SummaryCards";
 import RecentActivityCard from "../components/home/RecentActivityCard";
-import GoalAndWeeklyCard from "../components/home/GoalAndWeeklyCard";
-
+import GoalAndWeeklyCard from "../components/home/GoalAndWeeklyCard/GoalAndWeeklyCard";
 export default function HomePage({
   transactions = [],
   targets = [],
@@ -92,6 +91,7 @@ export default function HomePage({
             activities={recentActivities}
             isBalanceHidden={isBalanceHidden}
             onSeeAll={() => onNavigateTab?.("transaksi")}
+            onAddTransaction={onOpenTransactionModal}
           />
         </div>
 

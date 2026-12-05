@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Compass, Laptop, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Compass, Laptop, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
+import DeleteTargetModal from "./DeleteTargetModal";
 
 const TARGET_TONE_MAP = {
   forest: {
@@ -25,8 +26,11 @@ const TARGET_TONE_MAP = {
 
 function formatShortDate(dateStr) {
   if (!dateStr) return "";
+
   const [y, m, d] = dateStr.split("-").map(Number);
+
   if (!y || !m || !d) return dateStr;
+
   return new Date(y, m - 1, d).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
@@ -41,6 +45,7 @@ export default function TargetCard({ target, onDepositClick, onEditTarget, onDel
   const total = Number(target?.targetAmount) || 0;
 
   const percentage = total > 0 ? Math.min(100, Math.round((saved / total) * 100)) : 0;
+
   const remaining = Math.max(0, total - saved);
   const isCompleted = total > 0 && saved >= total;
 
@@ -48,6 +53,7 @@ export default function TargetCard({ target, onDepositClick, onEditTarget, onDel
   const IconComponent = style.Icon;
 
   const lastSavedText = target?.lastSavedDate ? formatShortDate(target.lastSavedDate) : "";
+
   const deadlineText = target?.deadlineDate ? formatShortDate(target.deadlineDate) : "";
 
   function handleConfirmDelete() {
@@ -114,6 +120,7 @@ export default function TargetCard({ target, onDepositClick, onEditTarget, onDel
           </div>
 
           <h2 className="mt-5 text-base font-bold text-brand-dark">{target.title}</h2>
+
           <p className="mt-1 text-xs text-brand-muted">
             {formatRupiah(saved)} dari {formatRupiah(total)}
           </p>
@@ -143,66 +150,21 @@ export default function TargetCard({ target, onDepositClick, onEditTarget, onDel
 
           <div className="mt-2.5 flex items-center justify-between text-xs">
             <span className={`font-semibold ${style.percentText}`}>{percentage}% tercapai</span>
+
             <span className="text-brand-muted">{formatRupiah(remaining)} lagi</span>
           </div>
         </div>
       </article>
 
       {isConfirmOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`delete-target-${target.id}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-        >
-          <div className="w-full max-w-sm rounded-3xl border border-gray-100 bg-brand-surface p-6 shadow-lg">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-brand-coral uppercase">Konfirmasi hapus</p>
-                <h3 id={`delete-target-${target.id}`} className="mt-1 text-base font-bold text-brand-dark">
-                  Hapus target ini?
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsConfirmOpen(false)}
-                aria-label="Tutup konfirmasi hapus target"
-                className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark cursor-pointer"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="mt-4 rounded-2xl bg-brand-bg px-4 py-3">
-              <p className="truncate text-sm font-semibold text-brand-dark">{target.title}</p>
-              <p className="mt-0.5 text-xs text-brand-muted">
-                {formatRupiah(saved)} dari {formatRupiah(total)} ({percentage}% tercapai)
-              </p>
-            </div>
-
-            <p className="mt-3 text-xs text-brand-muted">
-              Target yang dihapus akan hilang dari daftar tabungan dan penyimpanan browser.
-            </p>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsConfirmOpen(false)}
-                className="rounded-xl border border-gray-200 bg-brand-surface px-4 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                className="rounded-xl bg-brand-coral px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
-              >
-                Ya, hapus
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteTargetModal
+          target={target}
+          saved={saved}
+          total={total}
+          percentage={percentage}
+          onClose={() => setIsConfirmOpen(false)}
+          onConfirm={handleConfirmDelete}
+        />
       )}
     </>
   );
