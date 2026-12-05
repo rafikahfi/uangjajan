@@ -4,8 +4,8 @@ import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import ExpenseBreakdownCard from "../components/report/ExpenseBreakdownCard";
 import SmartSummaryCard from "../components/report/SmartSummaryCard";
 
-export default function ReportPage({ transactions = [], onOpenTransactionModal }) {
-  const { computedReport } = useMemo(() => computeFinancialMetrics(transactions), [transactions]);
+export default function ReportPage({ transactions = [], targets = [], onOpenTransactionModal }) {
+  const { computedReport } = useMemo(() => computeFinancialMetrics(transactions, targets), [transactions, targets]);
 
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
@@ -29,9 +29,9 @@ export default function ReportPage({ transactions = [], onOpenTransactionModal }
         </button>
       </div>
 
-      <section aria-label="Ringkasan laporan keuangan" className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <section aria-label="Ringkasan laporan keuangan" className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <ExpenseBreakdownCard report={computedReport} />
-        <SmartSummaryCard smartSummary={computedReport.smartSummary} />
+        <SmartSummaryCard smartSummary={computedReport.smartSummary} allocationRule={computedReport.allocationRule} />
       </section>
     </main>
   );
