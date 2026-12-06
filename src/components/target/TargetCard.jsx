@@ -144,7 +144,9 @@ export default function TargetCard({ target, onDepositClick, onEditTarget, onDel
           >
             <div
               style={{ width: `${percentage}%` }}
-              className={`h-full rounded-full transition-all ${style.barFill}`}
+              className={`h-full rounded-full transition-all ${style.barFill} ${
+                target.tone === "forest" ? "target-progress-forest" : ""
+              }`}
             />
           </div>
 

@@ -25,7 +25,7 @@ export default function SummaryCards({
 
   return (
     <section aria-label="Ringkasan saldo dan pengeluaran" className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-      <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-brand-forest p-6 text-brand-surface shadow-sm lg:col-span-7 lg:p-7">
+      <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-brand-forest p-6 text-white shadow-sm lg:col-span-7 lg:p-7">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm text-white/75">Total saldo kamu</p>
@@ -126,7 +126,7 @@ export default function SummaryCards({
           </div>
         </div>
 
-        <div className="mt-5 rounded-2xl bg-brand-bg px-4 py-3 text-xs leading-relaxed text-brand-muted">
+        <div className="expense-status-note mt-5 rounded-2xl bg-brand-bg px-4 py-3 text-xs leading-relaxed text-brand-muted">
           {summary.expenseStatusNote}
         </div>
       </div>

@@ -11,7 +11,7 @@ export default function SmartSummaryCard({ smartSummary, allocationRule }) {
   return (
     <aside
       aria-label="Rangkuman cerdas keuangan"
-      className="flex flex-col justify-between rounded-3xl bg-brand-forest p-6 text-brand-surface shadow-sm lg:col-span-5 lg:p-7"
+      className="flex flex-col justify-between rounded-3xl bg-brand-forest p-6 text-white shadow-sm lg:col-span-5 lg:p-7"
     >
       <div>
         <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-brand-lime">

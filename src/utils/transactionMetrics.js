@@ -208,10 +208,35 @@ export function computeFinancialMetrics(transactions = [], targets = [], periodS
 
   const totalBalance = totalIncome - totalExpense;
 
+  let expenseStatusNote = "";
+
+  if (monthlyIncome <= 0 && monthlyExpense > 0) {
+    expenseStatusNote =
+      "Belum ada pemasukan yang tercatat. Coba evaluasi pengeluaranmu dan catat pemasukan agar kondisi keuangan bisa dipantau.";
+  } else if (monthlyIncome <= 0) {
+    expenseStatusNote =
+      "Belum ada data pemasukan untuk periode ini. Catat transaksimu untuk melihat kondisi pengeluaran.";
+  } else if (monthlyExpense === 0) {
+    expenseStatusNote = "Belum ada pengeluaran pada periode ini. Pertahankan pengelolaan uangmu!";
+  } else {
+    const expensePercentage = (monthlyExpense / monthlyIncome) * 100;
+
+    if (expensePercentage < 50) {
+      expenseStatusNote = "Hebat, pengeluaranmu masih terkendali. Pertahankan sampai akhir periode!";
+    } else if (expensePercentage < 80) {
+      expenseStatusNote = "Pengeluaranmu mulai meningkat. Perhatikan kembali pengeluaran berikutnya.";
+    } else if (expensePercentage <= 100) {
+      expenseStatusNote = "Hati-hati, pengeluaranmu hampir menyamai pemasukan. Prioritaskan kebutuhan penting.";
+    } else {
+      expenseStatusNote = "Pengeluaranmu sudah melebihi pemasukan periode ini. Yuk, evaluasi kembali pengeluaranmu.";
+    }
+  }
+
   const summary = {
     totalBalance,
     monthlyIncome,
     monthlyExpense,
+    expenseStatusNote,
     periodLabel: financialPeriod.label,
     periodStartDate: financialPeriod.startDate,
     periodEndDate: financialPeriod.endDate,

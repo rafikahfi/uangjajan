@@ -4,13 +4,13 @@
 
 @theme {
   /* Warna Utama Brand UangJajan */
-  --color-brand-forest: #163822; /* Hijau gelap (Kartu saldo, tombol aktif, mobile nav) */
-  --color-brand-lime: #c8f36a; /* Hijau neon/lime (Kartu target, aksen tombol utama) */
-  --color-brand-bg: #f4f6f3; /* Latar belakang halaman */
-  --color-brand-surface: #ffffff; /* Latar kartu putih */
-  --color-brand-dark: #181a17; /* Teks utama gelap */
-  --color-brand-muted: #6b7280; /* Teks sekunder / keterangan */
-  --color-brand-coral: #f27457; /* Aksen pengeluaran / warning bar */
+  --color-brand-forest: #163822;
+  --color-brand-lime: #c8f36a;
+  --color-brand-bg: #f4f6f3;
+  --color-brand-surface: #ffffff;
+  --color-brand-dark: #181a17;
+  --color-brand-muted: #6b7280;
+  --color-brand-coral: #f27457;
 
   --color-nav-active-bg: rgb(255 255 255 / 0.15);
   --color-nav-inactive: rgb(255 255 255 / 0.7);
@@ -19,9 +19,107 @@
   --font-sans: "Plus Jakarta Sans", sans-serif;
 }
 
+/* Pengaturan dasar */
 body {
   background-color: var(--color-brand-bg);
   color: var(--color-brand-dark);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* ========================================
+   DARK MODE
+======================================== */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-brand-bg: #111a14;
+  --color-brand-surface: #1c2920;
+  --color-brand-dark: #edf4ee;
+  --color-brand-muted: #a3b1a6;
+}
+
+/* Menyesuaikan background halaman di luar root aplikasi */
+body:has([data-theme="dark"]) {
+  background-color: #111a14;
+}
+
+/* Border komponen */
+[data-theme="dark"] [class*="border-gray-100"] {
+  border-color: #2d3b31 !important;
+}
+
+[data-theme="dark"] [class*="border-gray-200"] {
+  border-color: #3a493e !important;
+}
+
+/* Background abu-abu yang digunakan sebagai surface sekunder */
+[data-theme="dark"] [class~="bg-gray-50"] {
+  background-color: #243228;
+}
+
+[data-theme="dark"] [class~="bg-gray-100"] {
+  background-color: #2b3a30;
+}
+
+/* Warna teks abu-abu */
+[data-theme="dark"] [class~="text-gray-400"] {
+  color: #91a095;
+}
+
+[data-theme="dark"] [class~="text-gray-600"] {
+  color: #b7c4ba;
+}
+
+/* Garis pemisah pada daftar */
+[data-theme="dark"] [class*="divide-gray-100"] > :not(:last-child) {
+  border-color: #2d3b31;
+}
+
+/* Background hover */
+[data-theme="dark"] .hover\:bg-gray-50:hover {
+  background-color: #243228;
+}
+
+[data-theme="dark"] .hover\:bg-gray-100:hover {
+  background-color: #2b3a30;
+}
+
+/* Aksen hijau pada teks di atas surface gelap */
+[data-theme="dark"] .text-brand-forest {
+  color: #c8e69a;
+}
+
+/* Pertahankan teks hijau gelap di atas background lime */
+[data-theme="dark"] .bg-brand-lime.text-brand-forest,
+[data-theme="dark"] .bg-brand-lime .text-brand-forest {
+  color: #163822;
+}
+
+/* Add Target Card - Dark Mode */
+[data-theme="dark"] .add-target-card {
+  border-color: #718c70;
+  background-color: rgb(200 243 106 / 0.05);
+}
+
+[data-theme="dark"] .add-target-card:hover {
+  border-color: #c8f36a;
+  background-color: rgb(200 243 106 / 0.09);
+}
+
+/* Expense Status Note - Dark Mode */
+[data-theme="dark"] .expense-status-note {
+  background-color: #243228;
+}
+
+/* Activity Neutral Badge - Dark Mode */
+[data-theme="dark"] .activity-badge-neutral {
+  background-color: #2b3a30;
+  color: #d5e2d7;
+}
+
+/* Target Progress Forest - Dark Mode */
+[data-theme="dark"] .target-progress-forest {
+  background-color: #9acb75;
 }

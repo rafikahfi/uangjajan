@@ -15,6 +15,7 @@ import useSavings from "./hooks/useSavings";
 
 const ACTIVE_TAB_STORAGE_KEY = "uangjajan_active_tab";
 const FINANCIAL_SETTINGS_STORAGE_KEY = "uangjajan_financial_settings_v1";
+const THEME_STORAGE_KEY = "uangjajan_theme_v1";
 
 export default function App() {
   const [activeTab, setActiveTab] = useLocalStorage(ACTIVE_TAB_STORAGE_KEY, "beranda");
@@ -22,6 +23,9 @@ export default function App() {
   const [financialSettings, setFinancialSettings] = useLocalStorage(FINANCIAL_SETTINGS_STORAGE_KEY, {
     periodStartDay: 27,
   });
+
+  const [theme, setTheme] = useLocalStorage(THEME_STORAGE_KEY, "light");
+  const isDarkMode = theme === "dark";
 
   const periodStartDay = financialSettings?.periodStartDay ?? 27;
 
@@ -152,7 +156,7 @@ export default function App() {
   const primaryGoal = targets[0] ?? null;
 
   return (
-    <div className="min-h-screen bg-brand-bg text-brand-dark">
+    <div data-theme={theme} className="min-h-screen bg-brand-bg text-brand-dark">
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -168,6 +172,8 @@ export default function App() {
           targets={targets}
           activeGoal={primaryGoal}
           periodStartDay={periodStartDay}
+          isDarkMode={isDarkMode}
+          onSetTheme={setTheme}
           onNavigateTab={setActiveTab}
           onOpenTransactionModal={handleOpenTransactionModal}
           onOpenCreateTargetModal={handleOpenCreateTargetModal}

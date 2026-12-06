@@ -40,7 +40,7 @@ export default function RecentActivityCard({ activities = [], isBalanceHidden = 
         <ul className="mt-5 divide-y divide-gray-100">
           {activities.map((item) => {
             const isIncome = item.amount > 0;
-            const badgeClass = BADGE_STYLES[item.badgeTone] ?? "bg-gray-100 text-gray-800";
+            const badgeClass = BADGE_STYLES[item.badgeTone] ?? "activity-badge-neutral";
 
             return (
               <li key={item.id} className="flex items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1">

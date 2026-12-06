@@ -11,12 +11,13 @@ export default function HomePage({
   targets = [],
   activeGoal = null,
   periodStartDay = 27,
+  isDarkMode = false,
+  onSetTheme,
   onNavigateTab,
   onOpenTransactionModal,
   onOpenCreateTargetModal,
   onOpenDepositModal,
 }) {
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
 
   const { summary, recentActivities } = useMemo(
@@ -34,10 +35,10 @@ export default function HomePage({
 
           <button
             type="button"
-            onClick={() => setIsDarkMode((prev) => !prev)}
+            onClick={() => onSetTheme(isDarkMode ? "light" : "dark")}
             aria-label={isDarkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
             aria-pressed={isDarkMode}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-brand-surface text-brand-dark shadow-2xs transition-colors hover:border-brand-forest/30 hover:bg-brand-bg sm:hidden cursor-pointer"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-brand-surface text-brand-dark shadow-2xs transition-colors hover:border-brand-forest/30 hover:bg-brand-bg sm:hidden"
           >
             {isDarkMode ? (
               <Sun className="h-4 w-4 text-brand-forest" aria-hidden="true" />
@@ -53,10 +54,10 @@ export default function HomePage({
           >
             <button
               type="button"
-              onClick={() => setIsDarkMode(false)}
+              onClick={() => onSetTheme("light")}
               aria-label="Mode terang"
               aria-pressed={!isDarkMode}
-              className={`inline-flex h-8 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+              className={`inline-flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
                 !isDarkMode ? "bg-brand-forest text-brand-surface" : "text-brand-muted hover:text-brand-dark"
               }`}
             >
@@ -65,10 +66,10 @@ export default function HomePage({
 
             <button
               type="button"
-              onClick={() => setIsDarkMode(true)}
+              onClick={() => onSetTheme("dark")}
               aria-label="Mode gelap"
               aria-pressed={isDarkMode}
-              className={`inline-flex h-8 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+              className={`inline-flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
                 isDarkMode ? "bg-brand-forest text-brand-surface" : "text-brand-muted hover:text-brand-dark"
               }`}
             >
