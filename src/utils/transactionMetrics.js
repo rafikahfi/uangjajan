@@ -208,7 +208,7 @@ export function computeFinancialMetrics(transactions = [], targets = [], periodS
 
   const totalBalance = totalIncome - totalExpense;
 
-  let expenseStatusNote = "";
+  let expenseStatusNote;
 
   if (monthlyIncome <= 0 && monthlyExpense > 0) {
     expenseStatusNote =

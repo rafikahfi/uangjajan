@@ -68,15 +68,15 @@ export default function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-gray-100 bg-brand-surface/95 px-4 py-3.5 shadow-2xs backdrop-blur-xs sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 border-b border-gray-100 bg-brand-surface/95 px-4 py-3.5 shadow-2xs backdrop-blur-xs transition-colors sm:px-6 lg:px-8 [[data-theme=dark]_&]:border-white/10 [[data-theme=dark]_&]:bg-brand-forest/95 [[data-theme=dark]_&]:text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-8">
             <a
               href="#beranda"
               onClick={handleLogoClick}
-              className="flex items-center gap-2.5 text-lg font-bold text-brand-dark"
+              className="flex items-center gap-2.5 text-lg font-bold text-brand-dark [[data-theme=dark]_&]:text-white"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-forest text-brand-lime">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-forest text-brand-lime [[data-theme=dark]_&]:bg-white/10">
                 <Wallet className="h-5 w-5" aria-hidden="true" />
               </span>
               <span>UangJajan</span>
@@ -103,7 +103,7 @@ export default function Navbar({
               aria-label={`Notifikasi${unreadCount > 0 ? `, ${unreadCount} belum dibaca` : ""}`}
               aria-expanded={isNotificationOpen}
               aria-controls="notification-dropdown"
-              className="cursor-pointer relative rounded-full border border-gray-200 bg-brand-surface p-2 text-brand-dark transition-colors hover:bg-gray-50"
+              className="relative cursor-pointer rounded-full border border-gray-200 bg-brand-surface p-2 text-brand-dark transition-colors hover:bg-gray-50 [[data-theme=dark]_&]:border-white/15 [[data-theme=dark]_&]:bg-white/5 [[data-theme=dark]_&]:text-white [[data-theme=dark]_&]:hover:bg-white/10"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
 
@@ -118,7 +118,7 @@ export default function Navbar({
             {isNotificationOpen && (
               <div
                 id="notification-dropdown"
-                className="absolute top-full right-0 z-50 mt-3 flex max-h-[min(70vh,520px)] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-brand-surface shadow-xl"
+                className="absolute top-full right-0 z-50 mt-3 flex max-h-[min(70vh,520px)] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-brand-surface text-brand-dark shadow-xl"
               >
                 <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3.5">
                   <div>
@@ -143,7 +143,7 @@ export default function Navbar({
                     <button
                       type="button"
                       onClick={handleMarkAllAsRead}
-                      className=" flex items-center gap-1.5 text-xs font-semibold text-brand-forest transition-colors hover:text-brand-dark"
+                      className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-brand-forest transition-colors hover:text-brand-dark"
                     >
                       <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       Tandai semua dibaca
@@ -230,7 +230,7 @@ export default function Navbar({
               type="button"
               onClick={handleOpenProfile}
               aria-label="Buka profil"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-200 text-xs font-bold text-orange-900 transition-opacity hover:opacity-80 md:hidden"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-orange-200 text-xs font-bold text-orange-900 transition-opacity hover:opacity-80 md:hidden"
             >
               R
             </button>

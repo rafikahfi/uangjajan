@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Navbar from "./components/navbar/Navbar";
+import Footer from "./components/footer/Footer";
 import useNotifications from "./hooks/useNotifications";
 import HomePage from "./pages/HomePage";
 import TransactionPage from "./pages/TransactionPage";
@@ -213,6 +214,8 @@ export default function App() {
       {activeTab === "profil" && (
         <ProfilePage financialSettings={financialSettings} onUpdateFinancialSettings={handleUpdateFinancialSettings} />
       )}
+
+      <Footer activeTab={activeTab} onSelectTab={setActiveTab} onOpenTransactionModal={handleOpenTransactionModal} />
 
       <TransactionModal
         key={`${transactionModalState.isOpen}-${transactionModalState.mode}-${transactionModalState.transaction?.id ?? "new"}`}
