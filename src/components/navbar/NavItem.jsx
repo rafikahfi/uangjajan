@@ -31,10 +31,10 @@ export default function NavItem({ item, isActive, onSelect, variant = "desktop" 
       type="button"
       onClick={() => onSelect(item.id)}
       aria-current={isActive ? "page" : undefined}
-      className={`cursor-pointer rounded-full px-4 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-forest/30 [[data-theme=dark]_&]:focus-visible:ring-brand-lime/40 ${
+      className={`cursor-pointer rounded-full px-4 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-forest/30 in-data-[theme=dark]:focus-visible:ring-brand-lime/40 ${
         isActive
-          ? "bg-brand-forest font-semibold text-white shadow-xs [[data-theme=dark]_&]:bg-nav-active-bg [[data-theme=dark]_&]:text-brand-lime"
-          : "text-brand-muted hover:text-brand-dark [[data-theme=dark]_&]:text-white/75 [[data-theme=dark]_&]:hover:text-white"
+          ? "bg-brand-forest font-semibold text-white shadow-xs in-data-[theme=dark]:bg-nav-active-bg in-data-[theme=dark]:text-brand-lime"
+          : "text-brand-muted hover:text-brand-dark in-data-[theme=dark]:text-white/75 in-data-[theme=dark]:hover:text-white"
       }`}
     >
       {item.label}

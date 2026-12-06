@@ -36,12 +36,16 @@ function formatNotificationDate(dateString) {
 export default function Navbar({
   activeTab,
   onSelectTab,
+  profile,
   notifications = [],
   unreadCount = 0,
   onMarkNotificationAsRead,
   onMarkAllNotificationsAsRead,
 }) {
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+
+  const userName = profile?.name?.trim() || "Teman";
+  const profileInitial = userName.charAt(0).toUpperCase();
 
   function handleLogoClick(e) {
     e.preventDefault();
@@ -68,17 +72,18 @@ export default function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-gray-100 bg-brand-surface/95 px-4 py-3.5 shadow-2xs backdrop-blur-xs transition-colors sm:px-6 lg:px-8 [[data-theme=dark]_&]:border-white/10 [[data-theme=dark]_&]:bg-brand-forest/95 [[data-theme=dark]_&]:text-white">
+      <header className="sticky top-0 z-40 border-b border-gray-100 bg-brand-surface/95 px-4 py-3.5 shadow-2xs backdrop-blur-xs transition-colors sm:px-6 lg:px-8 in-data-[theme=dark]:border-white/10 in-data-[theme=dark]:bg-brand-forest/95 in-data-[theme=dark]:text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-8">
             <a
               href="#beranda"
               onClick={handleLogoClick}
-              className="flex items-center gap-2.5 text-lg font-bold text-brand-dark [[data-theme=dark]_&]:text-white"
+              className="flex items-center gap-2.5 text-lg font-bold text-brand-dark in-data-[theme=dark]:text-white"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-forest text-brand-lime [[data-theme=dark]_&]:bg-white/10">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-forest text-brand-lime in-data-[theme=dark]:bg-white/10">
                 <Wallet className="h-5 w-5" aria-hidden="true" />
               </span>
+
               <span>UangJajan</span>
             </a>
 
@@ -103,7 +108,7 @@ export default function Navbar({
               aria-label={`Notifikasi${unreadCount > 0 ? `, ${unreadCount} belum dibaca` : ""}`}
               aria-expanded={isNotificationOpen}
               aria-controls="notification-dropdown"
-              className="relative cursor-pointer rounded-full border border-gray-200 bg-brand-surface p-2 text-brand-dark transition-colors hover:bg-gray-50 [[data-theme=dark]_&]:border-white/15 [[data-theme=dark]_&]:bg-white/5 [[data-theme=dark]_&]:text-white [[data-theme=dark]_&]:hover:bg-white/10"
+              className="relative cursor-pointer rounded-full border border-gray-200 bg-brand-surface p-2 text-brand-dark transition-colors hover:bg-gray-50 in-data-[theme=dark]:border-white/15 in-data-[theme=dark]:bg-white/5 in-data-[theme=dark]:text-white in-data-[theme=dark]:hover:bg-white/10"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
 
@@ -123,6 +128,7 @@ export default function Navbar({
                 <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3.5">
                   <div>
                     <h2 className="text-sm font-bold text-brand-dark">Notifikasi</h2>
+
                     <p className="mt-0.5 text-xs text-brand-muted">
                       {unreadCount > 0 ? `${unreadCount} notifikasi belum dibaca` : "Semua notifikasi sudah dibaca"}
                     </p>
@@ -157,7 +163,9 @@ export default function Navbar({
                       <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
                         <Bell className="h-5 w-5" aria-hidden="true" />
                       </span>
+
                       <p className="text-sm font-semibold text-brand-dark">Belum ada notifikasi</p>
+
                       <p className="mt-1 text-xs leading-relaxed text-brand-muted">
                         Informasi terbaru tentang aktivitas keuanganmu akan muncul di sini.
                       </p>
@@ -187,7 +195,7 @@ export default function Navbar({
 
                             <span className="min-w-0 flex-1">
                               <span className="flex items-start justify-between gap-2">
-                                <span className="text-xs font-bold leading-relaxed text-brand-dark">
+                                <span className="text-xs leading-relaxed font-bold text-brand-dark">
                                   {notification.title}
                                 </span>
 
@@ -222,17 +230,21 @@ export default function Navbar({
 
             {/* Desktop profile */}
             <div className="hidden md:block">
-              <UserMenu onNavigateProfile={handleOpenProfile} />
+              <UserMenu profile={profile} onNavigateProfile={handleOpenProfile} />
             </div>
 
             {/* Mobile profile */}
             <button
               type="button"
               onClick={handleOpenProfile}
-              aria-label="Buka profil"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-orange-200 text-xs font-bold text-orange-900 transition-opacity hover:opacity-80 md:hidden"
+              aria-label={`Buka profil ${userName}`}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-orange-200 text-xs font-bold text-orange-900 transition-opacity hover:opacity-80 md:hidden"
             >
-              R
+              {profile?.photo ? (
+                <img src={profile.photo} alt="" aria-hidden="true" className="h-full w-full object-cover" />
+              ) : (
+                profileInitial
+              )}
             </button>
           </div>
         </div>

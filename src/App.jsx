@@ -17,6 +17,7 @@ import useSavings from "./hooks/useSavings";
 const ACTIVE_TAB_STORAGE_KEY = "uangjajan_active_tab";
 const FINANCIAL_SETTINGS_STORAGE_KEY = "uangjajan_financial_settings_v1";
 const THEME_STORAGE_KEY = "uangjajan_theme_v1";
+const PROFILE_STORAGE_KEY = "uangjajan_profile_v1";
 
 export default function App() {
   const [activeTab, setActiveTab] = useLocalStorage(ACTIVE_TAB_STORAGE_KEY, "beranda");
@@ -27,6 +28,11 @@ export default function App() {
 
   const [theme, setTheme] = useLocalStorage(THEME_STORAGE_KEY, "light");
   const isDarkMode = theme === "dark";
+
+  const [profile, setProfile] = useLocalStorage(PROFILE_STORAGE_KEY, {
+    name: "Rafi",
+    photo: null,
+  });
 
   const periodStartDay = financialSettings?.periodStartDay ?? 27;
 
@@ -161,6 +167,7 @@ export default function App() {
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
+        profile={profile}
         notifications={notifications}
         unreadCount={unreadCount}
         onMarkNotificationAsRead={markNotificationAsRead}
@@ -172,6 +179,7 @@ export default function App() {
           transactions={transactions}
           targets={targets}
           activeGoal={primaryGoal}
+          profile={profile}
           periodStartDay={periodStartDay}
           isDarkMode={isDarkMode}
           onSetTheme={setTheme}
@@ -212,7 +220,12 @@ export default function App() {
       )}
 
       {activeTab === "profil" && (
-        <ProfilePage financialSettings={financialSettings} onUpdateFinancialSettings={handleUpdateFinancialSettings} />
+        <ProfilePage
+          profile={profile}
+          onUpdateProfile={setProfile}
+          financialSettings={financialSettings}
+          onUpdateFinancialSettings={handleUpdateFinancialSettings}
+        />
       )}
 
       <Footer activeTab={activeTab} onSelectTab={setActiveTab} onOpenTransactionModal={handleOpenTransactionModal} />

@@ -1,7 +1,56 @@
-import { CalendarDays, UserRound, Wallet } from "lucide-react";
+import { useRef, useState } from "react";
+import { CalendarDays, Camera, ImagePlus, Save, UserRound, Wallet, X } from "lucide-react";
 import { getFinancialPeriod } from "../utils/transactionMetrics";
 
-export default function ProfilePage({ financialSettings, onUpdateFinancialSettings }) {
+function compressProfileImage(file) {
+  return new Promise((resolve, reject) => {
+    const imageUrl = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = () => {
+      const maxDimension = 512;
+      const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+
+      const context = canvas.getContext("2d");
+
+      if (!context) {
+        URL.revokeObjectURL(imageUrl);
+        reject(new Error("Gagal memproses gambar."));
+        return;
+      }
+
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      try {
+        const compressedImage = canvas.toDataURL("image/jpeg", 0.8);
+        URL.revokeObjectURL(imageUrl);
+        resolve(compressedImage);
+      } catch {
+        URL.revokeObjectURL(imageUrl);
+        reject(new Error("Gagal mengompres gambar."));
+      }
+    };
+
+    image.onerror = () => {
+      URL.revokeObjectURL(imageUrl);
+      reject(new Error("Gambar tidak dapat dibaca."));
+    };
+
+    image.src = imageUrl;
+  });
+}
+
+export default function ProfilePage({ profile, onUpdateProfile, financialSettings, onUpdateFinancialSettings }) {
+  const [userName, setUserName] = useState(() => profile?.name ?? "");
+  const [profilePhoto, setProfilePhoto] = useState(() => profile?.photo ?? null);
+  const [photoError, setPhotoError] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
+  const fileInputRef = useRef(null);
+
   const periodStartDay = Number(financialSettings?.periodStartDay) || 27;
   const financialPeriod = getFinancialPeriod(periodStartDay);
 
@@ -11,6 +60,64 @@ export default function ProfilePage({ financialSettings, onUpdateFinancialSettin
       periodStartDay: Number(event.target.value),
     });
   }
+
+  async function handlePhotoChange(event) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setPhotoError("");
+    setSaveMessage("");
+
+    if (!file.type.startsWith("image/")) {
+      setPhotoError("File harus berupa gambar.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError("Ukuran gambar maksimal 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const compressedImage = await compressProfileImage(file);
+      setProfilePhoto(compressedImage);
+    } catch {
+      setPhotoError("Gagal memproses foto. Silakan coba gambar lain.");
+    }
+
+    event.target.value = "";
+  }
+
+  function handleRemovePhoto() {
+    setProfilePhoto(null);
+    setPhotoError("");
+    setSaveMessage("");
+  }
+
+  function handleSaveProfile(event) {
+    event.preventDefault();
+
+    const trimmedName = userName.trim();
+
+    if (!trimmedName) {
+      setSaveMessage("Nama tidak boleh kosong.");
+      return;
+    }
+
+    onUpdateProfile({
+      ...profile,
+      name: trimmedName,
+      photo: profilePhoto,
+    });
+
+    setUserName(trimmedName);
+    setSaveMessage("Profil berhasil diperbarui.");
+  }
+
+  const profileInitial = userName.trim().charAt(0).toUpperCase() || "T";
 
   return (
     <main className="mx-auto max-w-4xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
@@ -28,19 +135,109 @@ export default function ProfilePage({ financialSettings, onUpdateFinancialSettin
 
           <div>
             <h2 className="font-bold text-brand-dark">Informasi pengguna</h2>
-            <p className="mt-0.5 text-xs text-brand-muted">Informasi profil akunmu.</p>
+            <p className="mt-0.5 text-xs text-brand-muted">Kelola nama dan foto profilmu.</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 p-5 sm:p-6">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-200 text-base font-bold text-orange-900">
-            R
-          </span>
-          <div>
-            <p className="font-semibold text-brand-dark">Rafi</p>
-            <p className="text-xs text-brand-muted">Pengguna UangJajan</p>
+        <form onSubmit={handleSaveProfile} className="p-5 sm:p-6">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <div className="relative h-20 w-20 shrink-0">
+              {profilePhoto ? (
+                <img
+                  src={profilePhoto}
+                  alt="Foto profil"
+                  className="h-20 w-20 rounded-full border border-gray-200 object-cover"
+                />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-orange-200 text-2xl font-bold text-orange-900">
+                  {profileInitial}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Ubah foto profil"
+                className="absolute right-0 bottom-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-brand-surface bg-brand-forest text-white transition-colors hover:bg-brand-forest/90"
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg"
+              >
+                <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                Pilih foto
+              </button>
+
+              {profilePhoto && (
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  Hapus foto
+                </button>
+              )}
+
+              <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
+            </div>
           </div>
-        </div>
+
+          <p className="mt-3 text-xs text-brand-muted">
+            Gunakan gambar maksimal 5 MB. Foto akan dikompres otomatis sebelum disimpan.
+          </p>
+
+          {photoError && (
+            <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+              {photoError}
+            </p>
+          )}
+
+          <div className="mt-6">
+            <label htmlFor="profile-name" className="block text-sm font-semibold text-brand-dark">
+              Nama pengguna
+            </label>
+
+            <input
+              id="profile-name"
+              type="text"
+              value={userName}
+              onChange={(event) => {
+                setUserName(event.target.value);
+                setSaveMessage("");
+              }}
+              maxLength={30}
+              required
+              placeholder="Masukkan namamu"
+              className="mt-2 w-full rounded-xl border border-gray-200 bg-brand-surface px-4 py-3 text-sm text-brand-dark outline-none transition-colors placeholder:text-brand-muted/70 hover:border-brand-forest/40 focus:border-brand-forest"
+            />
+          </div>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p
+              role="status"
+              className={`text-xs font-medium ${
+                saveMessage.includes("berhasil") ? "text-emerald-600" : "text-red-600"
+              }`}
+            >
+              {saveMessage}
+            </p>
+
+            <button
+              type="submit"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-forest px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-forest/90"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />
+              Simpan profil
+            </button>
+          </div>
+        </form>
       </section>
 
       <section className="mt-5 rounded-3xl border border-gray-100 bg-brand-surface p-5 shadow-xs sm:p-6">

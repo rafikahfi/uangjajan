@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { DASHBOARD_SUMMARY } from "../constants/dashboardData";
 import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import SummaryCards from "../components/home/SummaryCards";
 import RecentActivityCard from "../components/home/RecentActivityCard";
@@ -10,6 +9,7 @@ export default function HomePage({
   transactions = [],
   targets = [],
   activeGoal = null,
+  profile,
   periodStartDay = 27,
   isDarkMode = false,
   onSetTheme,
@@ -27,11 +27,20 @@ export default function HomePage({
 
   const hasTargets = Array.isArray(targets) && targets.length > 0;
 
+  const today = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
+
+  const greetingDate = today.charAt(0).toUpperCase() + today.slice(1);
+  const userName = profile?.name?.trim() || "Teman";
+
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
       <div className="mb-6">
         <div className="flex items-center justify-between gap-4">
-          <p className="text-xs font-medium text-brand-muted">{DASHBOARD_SUMMARY.greetingDate}</p>
+          <p className="text-xs font-medium text-brand-muted">{greetingDate}</p>
 
           <button
             type="button"
@@ -79,8 +88,7 @@ export default function HomePage({
         </div>
 
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-dark sm:text-3xl">
-          Halo, {DASHBOARD_SUMMARY.userName}!{" "}
-          <span className="font-semibold text-brand-muted">Atur uangmu hari ini.</span>
+          Halo, {userName}! <span className="font-semibold text-brand-muted">Atur uangmu hari ini.</span>
         </h1>
       </div>
 
