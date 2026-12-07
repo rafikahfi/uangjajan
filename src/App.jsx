@@ -1,4 +1,5 @@
 import { useState } from "react";
+import useAuth from "./hooks/useAuth";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/footer/Footer";
 import useNotifications from "./hooks/useNotifications";
@@ -20,6 +21,9 @@ const THEME_STORAGE_KEY = "uangjajan_theme_v1";
 const PROFILE_STORAGE_KEY = "uangjajan_profile_v1";
 
 export default function App() {
+  const auth = useAuth();
+
+  // State lokal yang belum dimigrasikan ke Supabase
   const [activeTab, setActiveTab] = useLocalStorage(ACTIVE_TAB_STORAGE_KEY, "beranda");
 
   const [financialSettings, setFinancialSettings] = useLocalStorage(FINANCIAL_SETTINGS_STORAGE_KEY, {
@@ -34,46 +38,90 @@ export default function App() {
     photo: null,
   });
 
+  const [operationError, setOperationError] = useState("");
+
   const periodStartDay = financialSettings?.periodStartDay ?? 27;
 
-  const { transactions, addTransaction, updateTransaction, deleteTransaction, deleteTransactionsByTargetId } =
-    useTransactions();
+  // Mengambil transaksi dari Supabase
+  const {
+    transactions,
+    isLoading: isTransactionsLoading,
+    error: transactionsError,
+    refreshTransactions,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+  } = useTransactions(auth.user?.id);
 
-  const { targets, createTarget, updateTarget, deleteTarget } = useTargets();
+  // Mengambil target dari Supabase
+  const {
+    targets,
+    isLoading: isTargetsLoading,
+    error: targetsError,
+    refreshTargets,
+    deleteTarget,
+  } = useTargets(auth.user?.id, transactions);
 
-  const { createTargetWithInitialSaving, depositToTarget, editTransaction, removeTransaction, removeTarget } =
-    useSavings({
-      transactions,
-      targets,
-      addTransaction,
-      updateTransaction,
-      deleteTransaction,
-      deleteTransactionsByTargetId,
-      createTarget,
-      updateTarget,
-      deleteTarget,
-    });
+  // Mengelola seluruh proses tabungan
+  const {
+    createTargetWithInitialSaving,
+    depositToTarget,
+    editTarget,
+    editTransaction,
+    removeTransaction,
+    removeTarget,
+  } = useSavings({
+    userId: auth.user?.id,
+    transactions,
+    targets,
+    updateTransaction,
+    deleteTransaction,
+    deleteTarget,
+    refreshTransactions,
+    refreshTargets,
+  });
 
+  // Notifikasi
   const { notifications, unreadCount, markNotificationAsRead, markAllNotificationsAsRead } = useNotifications(
     transactions,
     targets,
     periodStartDay,
   );
 
+  // Modal transaksi
   const [transactionModalState, setTransactionModalState] = useState({
     isOpen: false,
     mode: "create",
     transaction: null,
   });
 
+  // Modal target
   const [targetModalState, setTargetModalState] = useState({
     isOpen: false,
     mode: "create",
     target: null,
   });
 
+  // Menangani error operasi
+  function handleOperationResult(result) {
+    if (result?.error) {
+      setOperationError(result.error.message || "Terjadi kesalahan.");
+      return false;
+    }
+
+    if (result?.refreshError) {
+      setOperationError(`Data berhasil disimpan, tetapi gagal menyegarkan tampilan: ${result.refreshError.message}`);
+      return false;
+    }
+
+    setOperationError("");
+    return true;
+  }
+
   // Transaction modal handlers
   function handleOpenTransactionModal() {
+    setOperationError("");
+
     setTransactionModalState({
       isOpen: true,
       mode: "create",
@@ -83,6 +131,8 @@ export default function App() {
 
   function handleOpenEditTransactionModal(targetTransaction) {
     if (!targetTransaction) return;
+
+    setOperationError("");
 
     setTransactionModalState({
       isOpen: true,
@@ -98,21 +148,31 @@ export default function App() {
     }));
   }
 
-  function handleAddTransaction(newTransaction) {
-    addTransaction(newTransaction);
+  async function handleAddTransaction(newTransaction) {
+    const result = await addTransaction(newTransaction);
+
+    if (!handleOperationResult(result)) return result;
+
     setActiveTab("transaksi");
+    return result;
   }
 
-  function handleUpdateTransaction(updatedTransaction) {
-    editTransaction(updatedTransaction);
+  async function handleUpdateTransaction(updatedTransaction) {
+    const result = await editTransaction(updatedTransaction);
+    handleOperationResult(result);
+    return result;
   }
 
-  function handleDeleteTransaction(transactionId) {
-    removeTransaction(transactionId);
+  async function handleDeleteTransaction(transactionId) {
+    const result = await removeTransaction(transactionId);
+    handleOperationResult(result);
+    return result;
   }
 
   // Target modal handlers
   function handleOpenCreateTargetModal() {
+    setOperationError("");
+
     setTargetModalState({
       isOpen: true,
       mode: "create",
@@ -123,6 +183,8 @@ export default function App() {
   function handleOpenEditTargetModal(targetItem) {
     if (!targetItem) return;
 
+    setOperationError("");
+
     setTargetModalState({
       isOpen: true,
       mode: "edit",
@@ -132,6 +194,8 @@ export default function App() {
 
   function handleOpenDepositModal(targetItem) {
     if (!targetItem) return;
+
+    setOperationError("");
 
     setTargetModalState({
       isOpen: true,
@@ -147,17 +211,108 @@ export default function App() {
     }));
   }
 
-  function handleCreateTarget(newTarget) {
-    createTargetWithInitialSaving(newTarget);
+  async function handleCreateTarget(newTarget) {
+    const result = await createTargetWithInitialSaving(newTarget);
+
+    if (!handleOperationResult(result)) return result;
+
     setActiveTab("target");
+    return result;
   }
 
-  function handleDepositTarget(targetId, addedAmount, depositDate) {
-    depositToTarget(targetId, addedAmount, depositDate);
+  async function handleUpdateTarget(updatedTarget) {
+    const result = await editTarget(updatedTarget);
+    handleOperationResult(result);
+    return result;
+  }
+
+  async function handleDepositTarget(targetId, addedAmount, depositDate) {
+    const result = await depositToTarget(targetId, addedAmount, depositDate);
+
+    handleOperationResult(result);
+    return result;
+  }
+
+  async function handleDeleteTarget(targetId) {
+    const result = await removeTarget(targetId);
+    handleOperationResult(result);
+    return result;
   }
 
   function handleUpdateFinancialSettings(updatedSettings) {
     setFinancialSettings(updatedSettings);
+  }
+
+  // Menunggu pemeriksaan session
+  if (auth.isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg">
+        <p className="text-sm text-brand-muted">Memeriksa sesi akun...</p>
+      </div>
+    );
+  }
+
+  // Belum memiliki session
+  if (!auth.isAuthenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg px-5">
+        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm">
+          <h1 className="text-xl font-bold text-brand-dark">UangJajan</h1>
+
+          <p className="mt-3 text-sm text-brand-muted">Silakan pilih metode masuk untuk melanjutkan.</p>
+
+          <button
+            type="button"
+            onClick={auth.signInWithGoogle}
+            disabled={auth.isSigningInGoogle || auth.isSigningIn}
+            className="mt-5 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-brand-dark transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {auth.isSigningInGoogle ? "Menghubungkan ke Google..." : "Masuk dengan Google"}
+          </button>
+
+          <button
+            type="button"
+            onClick={auth.signInAsGuest}
+            disabled={auth.isSigningIn || auth.isSigningInGoogle}
+            className="mt-3 w-full rounded-xl bg-brand-forest px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {auth.isSigningIn ? "Membuat akun..." : "Masuk sebagai Guest"}
+          </button>
+
+          {auth.authError && <p className="mt-3 text-sm text-red-600">{auth.authError}</p>}
+        </div>
+      </div>
+    );
+  }
+
+  // Menunggu data keuangan dari Supabase
+  if (isTransactionsLoading || isTargetsLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg">
+        <p className="text-sm text-brand-muted">Menyiapkan data keuangan...</p>
+      </div>
+    );
+  }
+
+  // Menangani kegagalan mengambil data
+  if (transactionsError || targetsError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg px-5">
+        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm">
+          <h1 className="text-lg font-bold text-brand-dark">Gagal memuat data</h1>
+
+          <p className="mt-3 text-sm text-red-600">{transactionsError || targetsError}</p>
+
+          <button
+            type="button"
+            onClick={() => Promise.all([refreshTransactions(), refreshTargets()])}
+            className="mt-5 w-full rounded-xl bg-brand-forest px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            Coba Lagi
+          </button>
+        </div>
+      </div>
+    );
   }
 
   const primaryGoal = targets[0] ?? null;
@@ -173,6 +328,17 @@ export default function App() {
         onMarkNotificationAsRead={markNotificationAsRead}
         onMarkAllNotificationsAsRead={markAllNotificationsAsRead}
       />
+
+      {operationError && (
+        <div className="mx-auto mt-4 max-w-7xl px-5">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {operationError}
+            <button type="button" onClick={() => setOperationError("")} className="ml-3 font-semibold underline">
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
 
       {activeTab === "beranda" && (
         <HomePage
@@ -206,7 +372,7 @@ export default function App() {
           onOpenCreateTargetModal={handleOpenCreateTargetModal}
           onOpenEditTargetModal={handleOpenEditTargetModal}
           onOpenDepositModal={handleOpenDepositModal}
-          onDeleteTarget={removeTarget}
+          onDeleteTarget={handleDeleteTarget}
         />
       )}
 
@@ -247,7 +413,7 @@ export default function App() {
         selectedTarget={targetModalState.target}
         onClose={handleCloseTargetModal}
         onCreateTarget={handleCreateTarget}
-        onUpdateTarget={updateTarget}
+        onUpdateTarget={handleUpdateTarget}
         onDepositTarget={handleDepositTarget}
       />
     </div>

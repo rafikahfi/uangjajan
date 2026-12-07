@@ -5,6 +5,8 @@ export default function useAuth() {
   const [session, setSession] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isSigningInGoogle, setIsSigningInGoogle] = useState(false);
+  const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [authError, setAuthError] = useState("");
 
@@ -49,7 +51,6 @@ export default function useAuth() {
     setAuthError("");
 
     try {
-      // Jangan membuat akun baru jika session sudah tersedia
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
 
       if (sessionError) throw sessionError;
@@ -82,6 +83,91 @@ export default function useAuth() {
       };
     } finally {
       setIsSigningIn(false);
+    }
+  }
+
+  // Login menggunakan Google
+  async function signInWithGoogle() {
+    setIsSigningInGoogle(true);
+    setAuthError("");
+
+    try {
+      // Google Login biasa hanya untuk pengguna tanpa session
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      if (sessionData.session) {
+        throw new Error("Session sudah tersedia. Gunakan fitur hubungkan akun Google jika Anda masuk sebagai Guest.");
+      }
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+
+      if (error) throw error;
+
+      return {
+        data,
+        error: null,
+      };
+    } catch (error) {
+      setAuthError(error.message || "Gagal masuk menggunakan Google.");
+
+      return {
+        data: null,
+        error,
+      };
+    } finally {
+      setIsSigningInGoogle(false);
+    }
+  }
+
+  // Menghubungkan akun Guest dengan Google
+  async function linkGoogleIdentity() {
+    setIsLinkingGoogle(true);
+    setAuthError("");
+
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const currentUser = sessionData.session?.user;
+
+      if (!currentUser) {
+        throw new Error("Session tidak ditemukan. Silakan masuk kembali.");
+      }
+
+      if (!currentUser.is_anonymous) {
+        throw new Error("Fitur ini hanya tersedia untuk pengguna Guest.");
+      }
+
+      const { data, error } = await supabase.auth.linkIdentity({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+
+      if (error) throw error;
+
+      return {
+        data,
+        error: null,
+      };
+    } catch (error) {
+      setAuthError(error.message || "Gagal menghubungkan akun Google.");
+
+      return {
+        data: null,
+        error,
+      };
+    } finally {
+      setIsLinkingGoogle(false);
     }
   }
 
@@ -125,9 +211,13 @@ export default function useAuth() {
     isGoogleUser,
     isLoading,
     isSigningIn,
+    isSigningInGoogle,
+    isLinkingGoogle,
     isSigningOut,
     authError,
     signInAsGuest,
+    signInWithGoogle,
+    linkGoogleIdentity,
     signOut,
     clearAuthError: () => setAuthError(""),
   };

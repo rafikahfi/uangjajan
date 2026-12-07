@@ -1,3 +1,5 @@
+import { supabase } from "../lib/supabaseClient";
+
 function getTodayIsoDate() {
   const now = new Date();
   const year = now.getFullYear();
@@ -7,184 +9,188 @@ function getTodayIsoDate() {
   return `${year}-${month}-${day}`;
 }
 
-function formatSavingDateLabel(dateString) {
-  const [year, month, day] = dateString.split("-").map(Number);
-
-  return new Date(year, month - 1, day).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function getLatestSavingDate(transactions, targetId) {
-  return (
-    transactions
-      .filter(
-        (item) => item.type === "saving" && item.targetId === targetId && /^\d{4}-\d{2}-\d{2}$/.test(item.date || ""),
-      )
-      .sort((a, b) => b.date.localeCompare(a.date))[0]?.date || ""
-  );
-}
-
-function getTotalTargetSavings(transactions, targetId) {
-  return transactions
-    .filter((item) => item.type === "saving" && item.targetId === targetId)
-    .reduce((total, item) => total + Math.abs(Number(item.amount) || 0), 0);
-}
-
 export default function useSavings({
+  userId,
   transactions,
   targets,
-  addTransaction,
   updateTransaction,
   deleteTransaction,
-  deleteTransactionsByTargetId,
-  createTarget,
-  updateTarget,
   deleteTarget,
+  refreshTransactions,
+  refreshTargets,
 }) {
-  function createTargetWithInitialSaving(newTarget) {
-    createTarget(newTarget);
+  // Membuat target beserta tabungan awal
+  async function createTargetWithInitialSaving(newTarget) {
+    if (!userId || !newTarget) {
+      return { error: new Error("User atau data target tidak ditemukan.") };
+    }
 
     const initialSaved = Number(newTarget.savedAmount) || 0;
 
-    if (initialSaved <= 0) return;
-
-    const transactionDate = newTarget.lastSavedDate || getTodayIsoDate();
-
-    addTransaction({
-      id: `trx-${Date.now()}`,
-      title: `Tabungan awal - ${newTarget.title}`,
-      category: "Tabungan",
-      amount: -initialSaved,
-      type: "saving",
-      targetId: newTarget.id,
-      date: transactionDate,
-      timeLabel: formatSavingDateLabel(transactionDate),
-      tone: "forest",
+    const { data, error } = await supabase.rpc("create_target_with_initial_saving", {
+      p_title: newTarget.title,
+      p_target_amount: Number(newTarget.targetAmount),
+      p_deadline_date: newTarget.deadlineDate || null,
+      p_tone: newTarget.tone || "forest",
+      p_initial_saved: initialSaved,
+      p_initial_date: initialSaved > 0 ? newTarget.lastSavedDate || getTodayIsoDate() : null,
     });
+
+    if (error) {
+      return { error };
+    }
+
+    const refreshResults = await Promise.all([refreshTransactions(), refreshTargets()]);
+
+    const refreshError = refreshResults.find((result) => result?.error)?.error;
+
+    return {
+      data,
+      error: null,
+      refreshError: refreshError || null,
+    };
   }
 
-  function depositToTarget(targetId, addedAmount, depositDate) {
+  // Menambahkan tabungan ke target
+  async function depositToTarget(targetId, addedAmount, depositDate) {
+    if (!userId || !targetId) {
+      return { error: new Error("Target tabungan tidak ditemukan.") };
+    }
+
     const target = targets.find((item) => item.id === targetId);
-
-    if (!target) return;
-
-    const amount = Number(addedAmount);
-    const currentSaved = getTotalTargetSavings(transactions, targetId);
-    const targetAmount = Number(target.targetAmount) || 0;
-    const remainingAmount = targetAmount - currentSaved;
-
-    if (!Number.isFinite(amount) || amount <= 0 || remainingAmount <= 0 || amount > remainingAmount) {
-      return;
-    }
-
-    const transactionDate = depositDate || getTodayIsoDate();
-
-    const newTransaction = {
-      id: `trx-${Date.now()}`,
-      title: `Nabung - ${target.title}`,
-      category: "Tabungan",
-      amount: -amount,
-      type: "saving",
-      targetId,
-      date: transactionDate,
-      timeLabel: formatSavingDateLabel(transactionDate),
-      tone: "forest",
-    };
-
-    const nextTransactions = [newTransaction, ...transactions];
-    const nextSaved = getTotalTargetSavings(nextTransactions, targetId);
-
-    updateTarget({
-      ...target,
-      savedAmount: nextSaved,
-      lastSavedDate: getLatestSavingDate(nextTransactions, targetId),
-    });
-
-    addTransaction(newTransaction);
-  }
-
-  function editTransaction(updatedTransaction) {
-    const originalTransaction = transactions.find((item) => item.id === updatedTransaction.id);
-
-    if (!originalTransaction) return;
-
-    if (originalTransaction.type !== "saving") {
-      updateTransaction(updatedTransaction);
-      return;
-    }
-
-    const safeTransaction = {
-      ...updatedTransaction,
-      type: "saving",
-      category: "Tabungan",
-      amount: -Math.abs(Number(updatedTransaction.amount)),
-      targetId: originalTransaction.targetId,
-    };
-
-    const target = targets.find((item) => item.id === originalTransaction.targetId);
 
     if (!target) {
-      updateTransaction(safeTransaction);
-      return;
+      return { error: new Error("Target tabungan tidak ditemukan.") };
     }
 
-    const nextTransactions = transactions.map((item) => (item.id === safeTransaction.id ? safeTransaction : item));
+    const amount = Number(addedAmount);
 
-    const nextSaved = getTotalTargetSavings(nextTransactions, target.id);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return { error: new Error("Nominal tabungan harus lebih dari 0.") };
+    }
 
-    const targetAmount = Number(target.targetAmount) || 0;
-
-    if (nextSaved > targetAmount) return;
-
-    updateTarget({
-      ...target,
-      savedAmount: nextSaved,
-      lastSavedDate: getLatestSavingDate(nextTransactions, target.id),
+    const { data, error } = await supabase.rpc("deposit_to_target", {
+      p_target_id: targetId,
+      p_amount: amount,
+      p_date: depositDate || getTodayIsoDate(),
     });
 
-    updateTransaction(safeTransaction);
-  }
-
-  function removeTransaction(transactionId) {
-    const transaction = transactions.find((item) => item.id === transactionId);
-
-    if (!transaction) return;
-
-    if (transaction.type === "saving") {
-      const target = targets.find((item) => item.id === transaction.targetId);
-
-      if (target) {
-        const nextTransactions = transactions.filter((item) => item.id !== transactionId);
-
-        const nextSaved = getTotalTargetSavings(nextTransactions, target.id);
-
-        updateTarget({
-          ...target,
-          savedAmount: nextSaved,
-          lastSavedDate: getLatestSavingDate(nextTransactions, target.id),
-        });
-      }
+    if (error) {
+      return { error };
     }
 
-    deleteTransaction(transactionId);
+    const refreshResult = await refreshTransactions();
+
+    return {
+      data,
+      error: null,
+      refreshError: refreshResult?.error || null,
+    };
   }
 
-  // Hapus target beserta seluruh transaksi tabungan yang terhubung
-  function removeTarget(targetId) {
-    const target = targets.find((item) => item.id === targetId);
+  // Mengedit informasi target sekaligus menyesuaikan tabungannya
+  async function editTarget(updatedTarget) {
+    if (!userId || !updatedTarget?.id) {
+      return { error: new Error("Data target tidak valid.") };
+    }
 
-    if (!target) return;
+    const { data, error } = await supabase.rpc("update_target_with_adjustment", {
+      p_target_id: updatedTarget.id,
+      p_title: updatedTarget.title,
+      p_target_amount: Number(updatedTarget.targetAmount),
+      p_deadline_date: updatedTarget.deadlineDate || null,
+      p_tone: updatedTarget.tone || "forest",
+      p_saved_amount: Number(updatedTarget.savedAmount) || 0,
+      p_adjustment_date: getTodayIsoDate(),
+    });
 
-    deleteTransactionsByTargetId(targetId);
-    deleteTarget(targetId);
+    if (error) {
+      return { error };
+    }
+
+    const refreshResults = await Promise.all([refreshTransactions(), refreshTargets()]);
+
+    const refreshError = refreshResults.find((result) => result?.error)?.error;
+
+    return {
+      data,
+      error: null,
+      refreshError: refreshError || null,
+    };
+  }
+
+  // Mengedit transaksi biasa maupun transaksi tabungan
+  async function editTransaction(updatedTransaction) {
+    const originalTransaction = transactions.find((item) => item.id === updatedTransaction?.id);
+
+    if (!originalTransaction) {
+      return { error: new Error("Transaksi tidak ditemukan.") };
+    }
+
+    // Transaksi biasa tetap menggunakan updateTransaction
+    if (originalTransaction.type !== "saving") {
+      return updateTransaction(updatedTransaction);
+    }
+
+    // Transaksi tabungan harus melalui RPC
+    if (!originalTransaction.targetId) {
+      return { error: new Error("Target transaksi tabungan tidak ditemukan.") };
+    }
+
+    const { data, error } = await supabase.rpc("update_saving_transaction", {
+      p_transaction_id: originalTransaction.id,
+      p_title: updatedTransaction.title,
+      p_amount: Math.abs(Number(updatedTransaction.amount)),
+      p_date: updatedTransaction.date || getTodayIsoDate(),
+      p_tone: "forest",
+    });
+
+    if (error) {
+      return { error };
+    }
+
+    const refreshResult = await refreshTransactions();
+
+    return {
+      data,
+      error: null,
+      refreshError: refreshResult?.error || null,
+    };
+  }
+
+  // Menghapus transaksi
+  async function removeTransaction(transactionId) {
+    if (!transactionId) {
+      return { error: new Error("ID transaksi tidak valid.") };
+    }
+
+    return deleteTransaction(transactionId);
+  }
+
+  // Menghapus target beserta transaksi tabungannya
+  async function removeTarget(targetId) {
+    if (!targetId) {
+      return { error: new Error("ID target tidak valid.") };
+    }
+
+    const result = await deleteTarget(targetId);
+
+    if (result?.error) {
+      return result;
+    }
+
+    const refreshResult = await refreshTransactions();
+
+    return {
+      error: null,
+      refreshError: refreshResult?.error || null,
+    };
   }
 
   return {
     createTargetWithInitialSaving,
     depositToTarget,
+    editTarget,
     editTransaction,
     removeTransaction,
     removeTarget,
