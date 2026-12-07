@@ -49,7 +49,9 @@ function formatDaySectionHeading(dateKey) {
   const [y, m, d] = String(dateKey || todayKey)
     .split("-")
     .map(Number);
+
   const dateObj = new Date(y || 1970, (m || 1) - 1, d || 1);
+
   const fullFormatted = dateObj.toLocaleDateString("id-ID", {
     weekday: "long",
     day: "numeric",
@@ -70,6 +72,7 @@ function formatDaySectionHeading(dateKey) {
 
 export default function TransactionList({ items = [], onEditItem, onDeleteItem }) {
   const [pendingDeleteItem, setPendingDeleteItem] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const groupedByDate = useMemo(() => {
     const todayKey = getTodayIsoDate();
@@ -77,6 +80,7 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
 
     for (const item of items) {
       const dateKey = item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : todayKey;
+
       if (!map.has(dateKey)) {
         map.set(dateKey, {
           dateKey,
@@ -94,13 +98,24 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
     return Array.from(map.values());
   }, [items]);
 
-  function handleConfirmDelete() {
-    if (!pendingDeleteItem) return;
-    onDeleteItem?.(pendingDeleteItem.id);
-    setPendingDeleteItem(null);
+  async function handleConfirmDelete() {
+    if (!pendingDeleteItem || isDeleting) return;
+
+    setIsDeleting(true);
+
+    try {
+      const result = await onDeleteItem?.(pendingDeleteItem.id);
+
+      if (result?.error) return;
+
+      setPendingDeleteItem(null);
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   function handleCancelDelete() {
+    if (isDeleting) return;
     setPendingDeleteItem(null);
   }
 
@@ -110,7 +125,14 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
     );
   }
 
-  const isPendingIncome = Number(pendingDeleteItem?.amount) > 0;
+  const isPendingIncome = pendingDeleteItem?.type === "income";
+  const isPendingSaving = pendingDeleteItem?.type === "saving";
+
+  const pendingAmountColorClass = isPendingIncome
+    ? "text-emerald-700"
+    : isPendingSaving
+      ? "text-brand-forest"
+      : "text-brand-coral";
 
   return (
     <>
@@ -128,7 +150,9 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200/70 pb-3">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-3.5 w-3.5 text-brand-forest" aria-hidden="true" />
+
                   <h3 className="text-xs font-bold tracking-wide text-brand-dark uppercase">{group.heading}</h3>
+
                   <span className="rounded-full bg-brand-surface px-2 py-0.5 text-xs font-medium text-brand-muted">
                     {group.items.length} item
                   </span>
@@ -146,14 +170,23 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
 
               <ul aria-label={`Daftar transaksi ${group.heading}`} className="mt-2 divide-y divide-gray-100">
                 {group.items.map((item) => {
-                  const isIncome = item.amount > 0;
+                  const isIncome = item.type === "income";
+                  const isSaving = item.type === "saving";
+
                   const tone = TONE_MAP[item.tone] ?? {
                     badgeClass: "bg-emerald-100 text-emerald-800",
                     Icon: Wallet,
                   };
+
                   const IconComponent = tone.Icon;
-                  const amountText = `${isIncome ? "+" : "-"}${formatRupiah(item.amount)}`;
-                  const amountColorClass = isIncome ? "text-emerald-700" : "text-brand-dark";
+
+                  const amountText = `${Number(item.amount) > 0 ? "+" : "-"}${formatRupiah(item.amount)}`;
+
+                  const amountColorClass = isIncome
+                    ? "text-emerald-700"
+                    : isSaving
+                      ? "text-brand-forest"
+                      : "text-brand-dark";
 
                   return (
                     <li key={item.id} className="flex items-center justify-between gap-3 py-3.5 first:pt-2 last:pb-1">
@@ -166,9 +199,12 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
 
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-brand-dark">{item.title}</p>
+
                           <p className="truncate text-xs text-brand-muted">
                             {item.timeLabel} · {item.category}
+                            {isSaving ? " · Tabungan" : ""}
                           </p>
+
                           <p className={`mt-1 text-sm font-bold sm:hidden ${amountColorClass}`}>{amountText}</p>
                         </div>
                       </div>
@@ -183,7 +219,7 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
                             type="button"
                             onClick={() => onEditItem(item)}
                             aria-label={`Edit transaksi ${item.title}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-brand-muted transition-colors hover:bg-brand-forest/10 hover:text-brand-forest cursor-pointer"
+                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-brand-muted transition-colors hover:bg-brand-forest/10 hover:text-brand-forest"
                           >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -194,7 +230,7 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
                             type="button"
                             onClick={() => setPendingDeleteItem(item)}
                             aria-label={`Hapus transaksi ${item.title}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-brand-muted transition-colors hover:bg-brand-coral/15 hover:text-brand-coral cursor-pointer"
+                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-brand-muted transition-colors hover:bg-brand-coral/15 hover:text-brand-coral"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -220,6 +256,7 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold tracking-wider text-brand-coral uppercase">Konfirmasi hapus</p>
+
                 <h3 id="delete-transaction-title" className="mt-1 text-base font-bold text-brand-dark">
                   Hapus transaksi ini?
                 </h3>
@@ -228,8 +265,9 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
               <button
                 type="button"
                 onClick={handleCancelDelete}
+                disabled={isDeleting}
                 aria-label="Tutup konfirmasi hapus"
-                className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark cursor-pointer"
+                className="cursor-pointer rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -237,11 +275,15 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
 
             <div className="mt-4 rounded-2xl bg-brand-bg px-4 py-3">
               <p className="truncate text-sm font-semibold text-brand-dark">{pendingDeleteItem.title}</p>
+
               <p className="mt-0.5 text-xs text-brand-muted">
                 {pendingDeleteItem.category} · {pendingDeleteItem.timeLabel}
               </p>
-              <p className={`mt-1.5 text-xs font-bold ${isPendingIncome ? "text-emerald-700" : "text-brand-coral"}`}>
-                {isPendingIncome ? "+" : "-"}
+
+              {isPendingSaving && <p className="mt-1 text-xs font-medium text-brand-forest">Transaksi tabungan</p>}
+
+              <p className={`mt-1.5 text-xs font-bold ${pendingAmountColorClass}`}>
+                {Number(pendingDeleteItem.amount) > 0 ? "+" : "-"}
                 {formatRupiah(pendingDeleteItem.amount)}
               </p>
             </div>
@@ -254,16 +296,19 @@ export default function TransactionList({ items = [], onEditItem, onDeleteItem }
               <button
                 type="button"
                 onClick={handleCancelDelete}
-                className="rounded-xl border border-gray-200 bg-brand-surface px-4 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg cursor-pointer"
+                disabled={isDeleting}
+                className="cursor-pointer rounded-xl border border-gray-200 bg-brand-surface px-4 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Batal
               </button>
+
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="rounded-xl bg-brand-coral px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+                disabled={isDeleting}
+                className="cursor-pointer rounded-xl bg-brand-coral px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Ya, hapus
+                {isDeleting ? "Menghapus..." : "Ya, hapus"}
               </button>
             </div>
           </div>

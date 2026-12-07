@@ -6,6 +6,14 @@ const CATEGORY_STYLE_MAP = {
     badgeLetter: "M",
     bucket: "needs",
   },
+
+  Kesehatan: {
+    dotClass: "bg-red-500",
+    barClass: "bg-red-500",
+    badgeTone: "red",
+    badgeLetter: "K",
+    bucket: "needs",
+  },
   Sekolah: {
     dotClass: "bg-sky-500",
     barClass: "bg-sky-500",
@@ -184,24 +192,24 @@ export function computeFinancialMetrics(transactions = [], targets = [], periodS
   const monthlyCategories = {};
 
   for (const trx of validTransactions) {
-    const amount = Number(trx?.amount) || 0;
+    const amount = Math.abs(Number(trx?.amount) || 0);
+    const type = trx?.type;
     const isInCurrentPeriod = isWithinFinancialPeriod(trx?.date, financialPeriod);
 
-    if (amount > 0) {
+    if (type === "income") {
       totalIncome += amount;
 
       if (isInCurrentPeriod) {
         monthlyIncome += amount;
       }
-    } else if (amount < 0) {
-      const expense = Math.abs(amount);
-      totalExpense += expense;
+    } else if (type === "expense") {
+      totalExpense += amount;
 
       if (isInCurrentPeriod) {
-        monthlyExpense += expense;
+        monthlyExpense += amount;
 
         const categoryName = normalizeCategoryName(trx.category);
-        monthlyCategories[categoryName] = (monthlyCategories[categoryName] || 0) + expense;
+        monthlyCategories[categoryName] = (monthlyCategories[categoryName] || 0) + amount;
       }
     }
   }

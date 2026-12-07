@@ -17,6 +17,7 @@ export const TRANSACTION_CATEGORIES = [
   { label: "Sekolah", type: "expense", tone: "blue" },
   { label: "Hiburan", type: "expense", tone: "purple" },
   { label: "Belanja", type: "expense", tone: "pink" },
+  { label: "Kesehatan", type: "expense", tone: "red" },
 ];
 
 export const INITIAL_TRANSACTIONS = [];

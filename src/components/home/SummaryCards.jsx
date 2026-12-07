@@ -1,13 +1,16 @@
 import { ArrowDown, ArrowUp, BarChart2, Eye, EyeOff, Plus } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
 
-function renderMaskedRupiah(amount, isHidden, dotClass = "text-base sm:text-lg") {
+function renderMaskedRupiah(amount, isHidden, dotClass = "text-base sm:text-lg", showNegativeSign = false) {
+  const isNegative = showNegativeSign && Number(amount) < 0;
+
   if (!isHidden) {
-    return formatRupiah(amount);
+    return `${isNegative ? "-" : ""}${formatRupiah(amount)}`;
   }
 
   return (
     <span className="inline-flex items-baseline gap-1.5">
+      {isNegative && <span>-</span>}
       <span>Rp</span>
       <span className={`font-bold tracking-widest ${dotClass}`}>••••••••</span>
     </span>
@@ -30,7 +33,7 @@ export default function SummaryCards({
           <div>
             <p className="text-sm text-white/75">Total saldo kamu</p>
             <p className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-              {renderMaskedRupiah(summary.totalBalance, isBalanceHidden, "text-xl sm:text-2xl")}
+              {renderMaskedRupiah(summary.totalBalance, isBalanceHidden, "text-xl sm:text-2xl", true)}
             </p>
           </div>
 

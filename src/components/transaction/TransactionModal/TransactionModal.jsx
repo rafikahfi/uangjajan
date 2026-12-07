@@ -14,11 +14,14 @@ export default function TransactionModal({
   onUpdateTransaction,
 }) {
   const isEditMode = mode === "edit" && Boolean(initialTransaction);
+  const isSavingEdit = isEditMode && initialTransaction?.type === "saving";
 
   const initialNumericVal = isEditMode && initialTransaction ? Math.abs(Number(initialTransaction.amount) || 0) : 0;
 
   const [type, setType] = useState(
-    isEditMode && initialTransaction ? (Number(initialTransaction.amount) > 0 ? "income" : "expense") : "expense",
+    isEditMode && initialTransaction
+      ? initialTransaction.type || (Number(initialTransaction.amount) > 0 ? "income" : "expense")
+      : "expense",
   );
 
   const [title, setTitle] = useState(isEditMode && initialTransaction ? initialTransaction.title || "" : "");
@@ -36,10 +39,13 @@ export default function TransactionModal({
   );
 
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
   function handleClose() {
+    if (isSubmitting) return;
+
     setErrorMsg("");
     onClose();
   }
@@ -48,10 +54,10 @@ export default function TransactionModal({
     setType(nextType);
     setErrorMsg("");
 
-    if (nextType === "income") {
-      setCategoryLabel("Pemasukan");
-    } else if (categoryLabel === "Pemasukan") {
-      setCategoryLabel("Makanan");
+    const defaultCategory = TRANSACTION_CATEGORIES.find((category) => category.type === nextType);
+
+    if (defaultCategory) {
+      setCategoryLabel(defaultCategory.label);
     }
   }
 
@@ -84,8 +90,10 @@ export default function TransactionModal({
     setCategoryLabel(e.target.value);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     const cleanTitle = title.trim();
     const numericAmount = parseFormattedAmount(amount);
@@ -104,40 +112,53 @@ export default function TransactionModal({
     const foundCategory =
       TRANSACTION_CATEGORIES.find((cat) => cat.label === categoryLabel) ?? TRANSACTION_CATEGORIES[0];
 
-    const signedAmount = type === "income" ? Math.abs(numericAmount) : -Math.abs(numericAmount);
+    const signedAmount = isSavingEdit
+      ? Number(initialTransaction.amount) < 0
+        ? -Math.abs(numericAmount)
+        : Math.abs(numericAmount)
+      : type === "income"
+        ? Math.abs(numericAmount)
+        : -Math.abs(numericAmount);
 
     const isToday = chosenDate === getTodayDateInput();
 
-    if (isEditMode && initialTransaction) {
-      const dateChanged = chosenDate !== initialTransaction.date;
+    const dateChanged = isEditMode && chosenDate !== initialTransaction.date;
 
-      const nextTimeLabel = dateChanged
-        ? formatTransactionTimeLabel(chosenDate, isToday)
-        : initialTransaction.timeLabel || formatTransactionTimeLabel(chosenDate, isToday);
+    const nextTimeLabel =
+      isEditMode && !dateChanged
+        ? initialTransaction.timeLabel || formatTransactionTimeLabel(chosenDate, isToday)
+        : formatTransactionTimeLabel(chosenDate, isToday);
 
-      onUpdateTransaction?.({
-        ...initialTransaction,
-        title: cleanTitle,
-        category: foundCategory.label,
-        date: chosenDate,
-        timeLabel: nextTimeLabel,
-        amount: signedAmount,
-        tone: foundCategory.tone,
-      });
-    } else {
-      onAddTransaction?.({
-        id: `trx-${Date.now()}`,
-        title: cleanTitle,
-        category: foundCategory.label,
-        date: chosenDate,
-        timeLabel: formatTransactionTimeLabel(chosenDate, isToday),
-        amount: signedAmount,
-        tone: foundCategory.tone,
-      });
-    }
+    const transactionData = {
+      ...(isEditMode ? initialTransaction : { id: `trx-${Date.now()}` }),
+      title: cleanTitle,
+      category: isSavingEdit ? initialTransaction.category : foundCategory.label,
+      date: chosenDate,
+      timeLabel: nextTimeLabel,
+      amount: signedAmount,
+      type: isSavingEdit ? "saving" : type,
+      tone: isSavingEdit ? initialTransaction.tone : foundCategory.tone,
+    };
 
+    setIsSubmitting(true);
     setErrorMsg("");
-    onClose();
+
+    try {
+      const result = isEditMode
+        ? await onUpdateTransaction?.(transactionData)
+        : await onAddTransaction?.(transactionData);
+
+      if (result?.error) {
+        setErrorMsg(result.error.message || "Gagal menyimpan transaksi.");
+        return;
+      }
+
+      onClose();
+    } catch (error) {
+      setErrorMsg(error.message || "Terjadi kesalahan saat menyimpan transaksi.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -156,8 +177,9 @@ export default function TransactionModal({
           <button
             type="button"
             onClick={handleClose}
+            disabled={isSubmitting}
             aria-label="Tutup modal"
-            className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark cursor-pointer"
+            className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -165,6 +187,8 @@ export default function TransactionModal({
 
         <TransactionForm
           isEditMode={isEditMode}
+          isSavingEdit={isSavingEdit}
+          isSubmitting={isSubmitting}
           type={type}
           title={title}
           amount={amount}

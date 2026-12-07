@@ -163,11 +163,11 @@ export default function TransactionPage({
     );
 
     const periodIncome = visibleItems
-      .filter((t) => Number(t.amount) > 0)
+      .filter((t) => t.type === "income")
       .reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
 
     const periodExpense = visibleItems
-      .filter((t) => Number(t.amount) < 0)
+      .filter((t) => t.type === "expense")
       .reduce((acc, cur) => acc + Math.abs(Number(cur.amount || 0)), 0);
 
     return {
@@ -183,7 +183,7 @@ export default function TransactionPage({
   }, [transactions, activeFilter, selectedMonth, selectedYear]);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:px-8 md:pb-12">
+    <main className="mx-auto max-w-6xl min-h-screen px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:px-8 md:pb-12">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-wider text-brand-forest uppercase">Uang Jajan</p>

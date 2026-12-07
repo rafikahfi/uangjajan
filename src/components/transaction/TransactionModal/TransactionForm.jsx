@@ -2,6 +2,8 @@ import { TRANSACTION_CATEGORIES } from "../../../constants/transactionData";
 
 export default function TransactionForm({
   isEditMode,
+  isSavingEdit,
+  isSubmitting,
   type,
   title,
   amount,
@@ -16,29 +18,41 @@ export default function TransactionForm({
   onSubmit,
   onClose,
 }) {
+  const availableCategories = TRANSACTION_CATEGORIES.filter((category) => category.type === type);
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4">
-      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-brand-bg p-1">
-        <button
-          type="button"
-          onClick={() => onTypeChange("expense")}
-          className={`rounded-xl py-2 text-xs font-semibold transition-colors cursor-pointer ${
-            type === "expense" ? "bg-brand-forest text-brand-lime" : "text-brand-muted hover:text-brand-dark"
-          }`}
-        >
-          Pengeluaran
-        </button>
+      {!isSavingEdit && (
+        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-brand-bg p-1">
+          <button
+            type="button"
+            onClick={() => onTypeChange("expense")}
+            disabled={isSubmitting}
+            className={`rounded-xl py-2 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              type === "expense" ? "bg-brand-forest text-brand-lime" : "text-brand-muted hover:text-brand-dark"
+            }`}
+          >
+            Pengeluaran
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onTypeChange("income")}
-          className={`rounded-xl py-2 text-xs font-semibold transition-colors cursor-pointer ${
-            type === "income" ? "bg-brand-forest text-brand-lime" : "text-brand-muted hover:text-brand-dark"
-          }`}
-        >
-          Pemasukan
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => onTypeChange("income")}
+            disabled={isSubmitting}
+            className={`rounded-xl py-2 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              type === "income" ? "bg-brand-forest text-brand-lime" : "text-brand-muted hover:text-brand-dark"
+            }`}
+          >
+            Pemasukan
+          </button>
+        </div>
+      )}
+
+      {isSavingEdit && (
+        <div className="rounded-xl bg-brand-forest/10 px-3.5 py-2.5">
+          <p className="text-xs font-semibold text-brand-forest">Transaksi Tabungan</p>
+          <p className="mt-0.5 text-xs text-brand-muted">Transaksi ini terhubung dengan target tabungan.</p>
+        </div>
+      )}
 
       <div>
         <label htmlFor="trx-title" className="block text-xs font-semibold text-brand-dark">
@@ -49,8 +63,9 @@ export default function TransactionForm({
           type="text"
           value={title}
           onChange={onTitleChange}
+          disabled={isSubmitting}
           placeholder="Contoh: Kopi susu atau Uang saku"
-          className="mt-1.5 w-full rounded-xl border border-gray-200 bg-brand-surface px-3.5 py-2 text-sm text-brand-dark focus:border-brand-forest focus:outline-none"
+          className="mt-1.5 w-full rounded-xl border border-gray-200 bg-brand-surface px-3.5 py-2 text-sm text-brand-dark focus:border-brand-forest focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         />
       </div>
 
@@ -65,8 +80,9 @@ export default function TransactionForm({
             inputMode="numeric"
             value={amount}
             onChange={onAmountChange}
+            disabled={isSubmitting}
             placeholder="15.000"
-            className="mt-1.5 w-full rounded-xl border border-gray-200 bg-brand-surface px-3.5 py-2 text-sm text-brand-dark focus:border-brand-forest focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-gray-200 bg-brand-surface px-3.5 py-2 text-sm text-brand-dark focus:border-brand-forest focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
 
@@ -79,28 +95,32 @@ export default function TransactionForm({
             type="date"
             value={trxDate}
             onChange={onDateChange}
-            className="mt-1.5 w-full rounded-xl border border-gray-200 bg-brand-surface px-3.5 py-2 text-sm text-brand-dark focus:border-brand-forest focus:outline-none"
+            disabled={isSubmitting}
+            className="mt-1.5 w-full rounded-xl border border-gray-200 bg-brand-surface px-3.5 py-2 text-sm text-brand-dark focus:border-brand-forest focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
       </div>
 
-      <div>
-        <label htmlFor="trx-category" className="block text-xs font-semibold text-brand-dark">
-          Kategori
-        </label>
-        <select
-          id="trx-category"
-          value={categoryLabel}
-          onChange={onCategoryChange}
-          className="mt-1.5 w-full rounded-xl border border-gray-200 bg-brand-surface px-3.5 py-2 text-sm text-brand-dark focus:border-brand-forest focus:outline-none"
-        >
-          {TRANSACTION_CATEGORIES.map((cat) => (
-            <option key={cat.label} value={cat.label}>
-              {cat.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      {!isSavingEdit && (
+        <div>
+          <label htmlFor="trx-category" className="block text-xs font-semibold text-brand-dark">
+            Kategori
+          </label>
+          <select
+            id="trx-category"
+            value={categoryLabel}
+            onChange={onCategoryChange}
+            disabled={isSubmitting}
+            className="mt-1.5 w-full rounded-xl border border-gray-200 bg-brand-surface px-3.5 py-2 text-sm text-brand-dark focus:border-brand-forest focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {availableCategories.map((cat) => (
+              <option key={cat.label} value={cat.label}>
+                {cat.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {errorMsg && <p className="text-xs font-semibold text-brand-coral">{errorMsg}</p>}
 
@@ -108,16 +128,18 @@ export default function TransactionForm({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-xl border border-gray-200 bg-brand-surface px-4 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg cursor-pointer"
+          disabled={isSubmitting}
+          className="rounded-xl border border-gray-200 bg-brand-surface px-4 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
         >
           Batal
         </button>
 
         <button
           type="submit"
-          className="rounded-xl bg-brand-lime px-4 py-2 text-xs font-semibold text-brand-forest transition-opacity hover:opacity-90 cursor-pointer"
+          disabled={isSubmitting}
+          className="rounded-xl bg-brand-lime px-4 py-2 text-xs font-semibold text-brand-forest transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isEditMode ? "Simpan perubahan" : "Simpan transaksi"}
+          {isSubmitting ? "Menyimpan..." : isEditMode ? "Simpan perubahan" : "Simpan transaksi"}
         </button>
       </div>
     </form>

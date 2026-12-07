@@ -36,6 +36,8 @@ export default function HomePage({
   const greetingDate = today.charAt(0).toUpperCase() + today.slice(1);
   const userName = profile?.name?.trim() || "Teman";
 
+  console.log("DATA TRANSAKSI:", transactions);
+
   return (
     <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
       <div className="mb-6">
