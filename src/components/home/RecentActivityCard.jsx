@@ -6,6 +6,8 @@ const BADGE_STYLES = {
   green: "bg-emerald-100 text-emerald-800",
   blue: "bg-sky-100 text-sky-800",
   purple: "bg-purple-100 text-purple-800",
+  pink: "bg-pink-100 text-pink-800",
+  red: "bg-red-100 text-red-800",
 };
 
 const MASKED_ACTIVITY_AMOUNT = "Rp ••••••••";

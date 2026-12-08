@@ -1,3 +1,4 @@
+import { supabase } from "./lib/supabaseClient";
 import { useState } from "react";
 import useAuth from "./hooks/useAuth";
 import Navbar from "./components/navbar/Navbar";
@@ -243,6 +244,30 @@ export default function App() {
     setFinancialSettings(updatedSettings);
   }
 
+  async function handleResetFinances() {
+    setOperationError("");
+
+    const { error } = await supabase.rpc("reset_user_finances");
+
+    if (error) {
+      setOperationError(error.message || "Gagal mereset data keuangan.");
+      return { error };
+    }
+
+    const refreshResults = await Promise.all([refreshTransactions(), refreshTargets()]);
+
+    const refreshError = refreshResults.find((result) => result?.error)?.error;
+
+    if (refreshError) {
+      setOperationError(`Reset berhasil, tetapi gagal menyegarkan tampilan: ${refreshError.message}`);
+
+      return { error: refreshError };
+    }
+
+    setOperationError("");
+    return { error: null };
+  }
+
   // Menunggu pemeriksaan session
   if (auth.isLoading) {
     return (
@@ -391,6 +416,7 @@ export default function App() {
           onUpdateProfile={setProfile}
           financialSettings={financialSettings}
           onUpdateFinancialSettings={handleUpdateFinancialSettings}
+          onResetFinances={handleResetFinances}
         />
       )}
 

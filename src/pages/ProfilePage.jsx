@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { CalendarDays, Camera, ImagePlus, Save, UserRound, Wallet, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Camera, ImagePlus, Save, UserRound, Wallet, X, RefreshCcw } from "lucide-react";
 import { getFinancialPeriod } from "../utils/transactionMetrics";
 
 function compressProfileImage(file) {
@@ -44,11 +44,21 @@ function compressProfileImage(file) {
   });
 }
 
-export default function ProfilePage({ profile, onUpdateProfile, financialSettings, onUpdateFinancialSettings }) {
+export default function ProfilePage({
+  profile,
+  onUpdateProfile,
+  financialSettings,
+  onUpdateFinancialSettings,
+  onResetFinances,
+}) {
   const [userName, setUserName] = useState(() => profile?.name ?? "");
   const [profilePhoto, setProfilePhoto] = useState(() => profile?.photo ?? null);
   const [photoError, setPhotoError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [resetConfirmation, setResetConfirmation] = useState("");
+  const [isResetting, setIsResetting] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
   const fileInputRef = useRef(null);
 
   const periodStartDay = Number(financialSettings?.periodStartDay) || 27;
@@ -115,6 +125,44 @@ export default function ProfilePage({ profile, onUpdateProfile, financialSetting
 
     setUserName(trimmedName);
     setSaveMessage("Profil berhasil diperbarui.");
+  }
+
+  function handleOpenResetModal() {
+    setResetConfirmation("");
+    setResetMessage("");
+    setIsResetModalOpen(true);
+  }
+
+  function handleCloseResetModal() {
+    if (isResetting) return;
+
+    setIsResetModalOpen(false);
+    setResetConfirmation("");
+    setResetMessage("");
+  }
+
+  async function handleConfirmReset() {
+    if (resetConfirmation.trim() !== "RESET" || isResetting) return;
+
+    setIsResetting(true);
+    setResetMessage("");
+
+    try {
+      const result = await onResetFinances();
+
+      if (result?.error) {
+        setResetMessage(result.error.message || "Gagal mereset data keuangan.");
+        return;
+      }
+
+      setIsResetModalOpen(false);
+      setResetConfirmation("");
+      setResetMessage("");
+    } catch (error) {
+      setResetMessage(error.message || "Terjadi kesalahan saat mereset data keuangan.");
+    } finally {
+      setIsResetting(false);
+    }
   }
 
   const profileInitial = userName.trim().charAt(0).toUpperCase() || "T";
@@ -289,6 +337,139 @@ export default function ProfilePage({ profile, onUpdateProfile, financialSetting
           </p>
         </div>
       </section>
+
+      {/* Reset Keuangan */}
+      <section className="mt-5 rounded-3xl border border-red-100 bg-brand-surface p-5 shadow-xs sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-100 text-red-700">
+            <RefreshCcw className="h-5 w-5" aria-hidden="true" />
+          </span>
+
+          <div>
+            <h2 className="font-bold text-brand-dark">Reset keuangan</h2>
+            <p className="mt-0.5 text-xs text-brand-muted">Mulai kembali pencatatan keuanganmu dari nol.</p>
+          </div>
+        </div>
+
+        <div className="mt-5 rounded-2xl bg-red-50 p-4">
+          <p className="text-sm font-semibold text-red-800">Perhatian!</p>
+          <p className="mt-1 text-xs leading-relaxed text-red-700">
+            Semua transaksi, termasuk pemasukan, pengeluaran, tabungan, dan seluruh target tabungan akan dihapus secara
+            permanen.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenResetModal}
+          className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 sm:w-auto"
+        >
+          <RefreshCcw className="h-4 w-4" aria-hidden="true" />
+          Reset semua data keuangan
+        </button>
+      </section>
+
+      {/* Modal Konfirmasi Reset */}
+      {isResetModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) handleCloseResetModal();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-modal-title"
+            className="w-full max-w-md rounded-3xl bg-brand-surface p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-700">
+                <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+              </span>
+
+              <button
+                type="button"
+                onClick={handleCloseResetModal}
+                disabled={isResetting}
+                aria-label="Tutup modal"
+                className="rounded-lg p-2 text-brand-muted transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <h2 id="reset-modal-title" className="mt-4 text-xl font-bold text-brand-dark">
+              Reset semua data keuangan?
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-brand-muted">
+              Tindakan ini akan menghapus seluruh transaksi pemasukan, pengeluaran, tabungan, dan semua target
+              tabunganmu. Saldo awal juga akan dikembalikan menjadi Rp0.
+            </p>
+
+            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
+              <p className="text-xs font-semibold text-red-800">Data yang sudah dihapus tidak dapat dikembalikan.</p>
+              <p className="mt-1 text-xs leading-relaxed text-red-700">
+                Nama, foto profil, akun, dan pengaturan periode keuanganmu tetap aman.
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <label htmlFor="reset-confirmation" className="block text-sm font-semibold text-brand-dark">
+                Ketik RESET untuk melanjutkan
+              </label>
+
+              <input
+                id="reset-confirmation"
+                type="text"
+                value={resetConfirmation}
+                onChange={(event) => {
+                  setResetConfirmation(event.target.value);
+                  setResetMessage("");
+                }}
+                disabled={isResetting}
+                placeholder="Ketik RESET"
+                autoComplete="off"
+                className="mt-2 w-full rounded-xl border border-gray-200 bg-brand-surface px-4 py-3 text-sm text-brand-dark outline-none transition-colors placeholder:text-brand-muted/70 focus:border-red-400 disabled:opacity-60"
+              />
+            </div>
+
+            {resetMessage && (
+              <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+                {resetMessage}
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={handleCloseResetModal}
+                disabled={isResetting}
+                className="cursor-pointer rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmReset}
+                disabled={resetConfirmation.trim() !== "RESET" || isResetting}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isResetting ? (
+                  <>
+                    <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Mereset data...
+                  </>
+                ) : (
+                  "Ya, reset keuangan"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -13,9 +13,8 @@ export default function WeeklyBudgetCard({ onOpenWeeklyBudget }) {
         </span>
 
         <div>
-          <p className="text-sm font-bold text-brand-dark">Atur uang mingguan</p>
-
-          <p className="mt-0.5 text-xs text-brand-muted">Buat batas jajan agar tetap hemat</p>
+          <p className="text-sm font-bold text-brand-dark">Atur uang bulanan</p>
+          <p className="mt-0.5 text-xs text-brand-muted">Pantau pengeluaran dan kondisi keuanganmu</p>
         </div>
       </div>
 
