@@ -13,9 +13,11 @@ export default function useProfile(user) {
 
   const requestIdRef = useRef(0);
 
+  const googlePhoto = user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null;
+
   const getGooglePhoto = useCallback(() => {
-    return user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null;
-  }, [user]);
+    return googlePhoto;
+  }, [googlePhoto]);
 
   // Migrasi profil lama dari localStorage ke Supabase
   const migrateLegacyProfile = useCallback(

@@ -1,6 +1,48 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 
+// Membaca error OAuth dari URL callback Supabase
+function getOAuthCallbackError() {
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+
+  const errorCode = hashParams.get("error_code") || searchParams.get("error_code");
+
+  const errorDescription = hashParams.get("error_description") || searchParams.get("error_description");
+
+  const error = hashParams.get("error") || searchParams.get("error");
+
+  if (!errorCode && !errorDescription && !error) {
+    return null;
+  }
+
+  return {
+    code: errorCode,
+    message: errorDescription || error || "",
+  };
+}
+
+// Membersihkan parameter error callback tanpa menghapus parameter lain
+function cleanOAuthCallbackError() {
+  const url = new URL(window.location.href);
+
+  ["error", "error_code", "error_description", "error_uri"].forEach((key) => {
+    url.searchParams.delete(key);
+  });
+
+  const hashParams = new URLSearchParams(url.hash.replace(/^#/, ""));
+
+  ["error", "error_code", "error_description", "error_uri"].forEach((key) => {
+    hashParams.delete(key);
+  });
+
+  const remainingHash = hashParams.toString();
+
+  url.hash = remainingHash ? `#${remainingHash}` : "";
+
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
 export default function useAuth() {
   const [session, setSession] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -13,6 +55,22 @@ export default function useAuth() {
   // Memeriksa session dan mendengarkan perubahan autentikasi
   useEffect(() => {
     let isMounted = true;
+
+    // Periksa error callback sebelum mengambil session
+    const callbackError = getOAuthCallbackError();
+
+    if (callbackError) {
+      if (
+        callbackError.code === "identity_already_exists" ||
+        callbackError.message.toLowerCase().includes("identity is already linked")
+      ) {
+        setAuthError(
+          "Akun Google ini sudah terdaftar pada akun lain. Akun Guest kamu tetap aman dan masih bisa digunakan.",
+        );
+      } else {
+        setAuthError(callbackError.message || "Gagal menghubungkan akun Google.");
+      }
+    }
 
     const {
       data: { subscription },
@@ -32,6 +90,10 @@ export default function useAuth() {
         setAuthError(error.message);
       } else {
         setSession(data.session);
+      }
+
+      if (callbackError) {
+        cleanOAuthCallbackError();
       }
 
       setIsLoading(false);
@@ -92,7 +154,6 @@ export default function useAuth() {
     setAuthError("");
 
     try {
-      // Google Login biasa hanya untuk pengguna tanpa session
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
 
       if (sessionError) throw sessionError;
@@ -150,10 +211,17 @@ export default function useAuth() {
         provider: "google",
         options: {
           redirectTo: window.location.origin,
+          skipBrowserRedirect: true,
         },
       });
 
       if (error) throw error;
+
+      if (!data?.url) {
+        throw new Error("URL autentikasi Google tidak berhasil dibuat.");
+      }
+
+      window.location.assign(data.url);
 
       return {
         data,

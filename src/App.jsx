@@ -65,6 +65,13 @@ export default function App() {
   // State lokal yang belum dimigrasikan ke Supabase
   const [activeTab, setActiveTab] = useLocalStorage(ACTIVE_TAB_STORAGE_KEY, "beranda");
 
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }, [activeTab]);
+
   const [theme, setTheme] = useLocalStorage(THEME_STORAGE_KEY, "light");
   const isDarkMode = theme === "dark";
 
@@ -453,6 +460,7 @@ export default function App() {
           isGoogleUser={auth.isGoogleUser}
           onLinkGoogle={auth.linkGoogleIdentity}
           isLinkingGoogle={auth.isLinkingGoogle}
+          authError={auth.authError}
         />
       )}
 

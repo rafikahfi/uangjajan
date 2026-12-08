@@ -75,6 +75,7 @@ export default function ProfilePage({
   isGoogleUser = false,
   onLinkGoogle,
   isLinkingGoogle = false,
+  authError = "",
 }) {
   const [userName, setUserName] = useState(() => profile?.name ?? "");
   const [photoError, setPhotoError] = useState("");
@@ -526,10 +527,9 @@ export default function ProfilePage({
                 </>
               )}
             </button>
-
-            {googleLinkError && (
+            {(googleLinkError || authError) && (
               <p role="alert" className="mt-3 text-xs font-medium text-red-600">
-                {googleLinkError}
+                {googleLinkError || authError}
               </p>
             )}
           </>
