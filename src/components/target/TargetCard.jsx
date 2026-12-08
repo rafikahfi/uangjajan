@@ -40,6 +40,7 @@ function formatShortDate(dateStr) {
 
 export default function TargetCard({ target, onDepositClick, onEditTarget, onDeleteTarget }) {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const saved = Number(target?.savedAmount) || 0;
   const total = Number(target?.targetAmount) || 0;
@@ -56,9 +57,22 @@ export default function TargetCard({ target, onDepositClick, onEditTarget, onDel
 
   const deadlineText = target?.deadlineDate ? formatShortDate(target.deadlineDate) : "";
 
-  function handleConfirmDelete() {
-    onDeleteTarget?.(target.id);
-    setIsConfirmOpen(false);
+  async function handleConfirmDelete() {
+    if (isDeleting) return;
+
+    setIsDeleting(true);
+
+    try {
+      const result = await onDeleteTarget?.(target.id);
+
+      if (result?.error) return;
+
+      setIsConfirmOpen(false);
+    } catch (error) {
+      console.error("Gagal menghapus target:", error);
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   return (
@@ -164,7 +178,10 @@ export default function TargetCard({ target, onDepositClick, onEditTarget, onDel
           saved={saved}
           total={total}
           percentage={percentage}
-          onClose={() => setIsConfirmOpen(false)}
+          isDeleting={isDeleting}
+          onClose={() => {
+            if (!isDeleting) setIsConfirmOpen(false);
+          }}
           onConfirm={handleConfirmDelete}
         />
       )}

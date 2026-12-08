@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
 
-export default function DeleteTargetModal({ target, saved, total, percentage, onClose, onConfirm }) {
+export default function DeleteTargetModal({ target, saved, total, percentage, isDeleting, onClose, onConfirm }) {
   if (!target) return null;
 
   return (
@@ -24,8 +24,9 @@ export default function DeleteTargetModal({ target, saved, total, percentage, on
           <button
             type="button"
             onClick={onClose}
+            disabled={isDeleting}
             aria-label="Tutup konfirmasi hapus target"
-            className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark cursor-pointer"
+            className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -40,14 +41,15 @@ export default function DeleteTargetModal({ target, saved, total, percentage, on
         </div>
 
         <p className="mt-3 text-xs text-brand-muted">
-          Target yang dihapus akan hilang dari daftar tabungan dan penyimpanan browser.
+          Target yang dihapus akan dihapus dari akun beserta seluruh riwayat transaksi tabungan yang terhubung.
         </p>
 
         <div className="mt-5 flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-gray-200 bg-brand-surface px-4 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg cursor-pointer"
+            disabled={isDeleting}
+            className="rounded-xl border border-gray-200 bg-brand-surface px-4 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             Batal
           </button>
@@ -55,9 +57,10 @@ export default function DeleteTargetModal({ target, saved, total, percentage, on
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-xl bg-brand-coral px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+            disabled={isDeleting}
+            className="rounded-xl bg-brand-coral px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
           >
-            Ya, hapus
+            {isDeleting ? "Menghapus..." : "Ya, hapus"}
           </button>
         </div>
       </div>

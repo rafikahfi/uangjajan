@@ -32,10 +32,13 @@ export default function TargetModal({
   const [depositAmount, setDepositAmount] = useState("");
   const [depositDate, setDepositDate] = useState(getTodayDateInput);
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
   function resetAndClose() {
+    if (isSubmitting) return;
+
     setTitle("");
     setTargetAmount("");
     setInitialSaved("");
@@ -55,8 +58,10 @@ export default function TargetModal({
     }
   }
 
-  function handleCreateSubmit(e) {
+  async function handleCreateSubmit(e) {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     const cleanTitle = title.trim();
     const goalValue = parseFormattedAmount(targetAmount);
@@ -83,22 +88,37 @@ export default function TargetModal({
       return;
     }
 
-    onCreateTarget?.({
-      id: `tgt-${Date.now()}`,
-      title: cleanTitle,
-      savedAmount: savedValue,
-      targetAmount: goalValue,
-      deadlineDate: deadlineDate || "",
-      lastSavedDate: savedValue > 0 ? today : "",
-      tone,
-    });
+    setIsSubmitting(true);
+    setErrorMsg("");
 
-    resetAndClose();
+    try {
+      const result = await onCreateTarget?.({
+        id: `tgt-${Date.now()}`,
+        title: cleanTitle,
+        savedAmount: savedValue,
+        targetAmount: goalValue,
+        deadlineDate: deadlineDate || "",
+        lastSavedDate: savedValue > 0 ? today : "",
+        tone,
+      });
+
+      if (result?.error) {
+        setErrorMsg(result.error.message || "Gagal membuat target tabungan.");
+        return;
+      }
+
+      resetAndClose();
+    } catch (error) {
+      setErrorMsg(error.message || "Terjadi kesalahan saat membuat target.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
-  function handleEditSubmit(e) {
+  async function handleEditSubmit(e) {
     e.preventDefault();
 
+    if (isSubmitting) return;
     if (!selectedTarget) return;
 
     const cleanTitle = title.trim();
@@ -125,21 +145,36 @@ export default function TargetModal({
       return;
     }
 
-    onUpdateTarget?.({
-      ...selectedTarget,
-      title: cleanTitle,
-      targetAmount: goalValue,
-      savedAmount: savedValue,
-      deadlineDate: deadlineDate || "",
-      tone,
-    });
+    setIsSubmitting(true);
+    setErrorMsg("");
 
-    resetAndClose();
+    try {
+      const result = await onUpdateTarget?.({
+        ...selectedTarget,
+        title: cleanTitle,
+        targetAmount: goalValue,
+        savedAmount: savedValue,
+        deadlineDate: deadlineDate || "",
+        tone,
+      });
+
+      if (result?.error) {
+        setErrorMsg(result.error.message || "Gagal memperbarui target.");
+        return;
+      }
+
+      resetAndClose();
+    } catch (error) {
+      setErrorMsg(error.message || "Terjadi kesalahan saat memperbarui target.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
-  function handleDepositSubmit(e) {
+  async function handleDepositSubmit(e) {
     e.preventDefault();
 
+    if (isSubmitting) return;
     if (!selectedTarget) return;
 
     const addValue = parseFormattedAmount(depositAmount);
@@ -158,9 +193,23 @@ export default function TargetModal({
       return;
     }
 
-    onDepositTarget?.(selectedTarget.id, addValue, depositDate || getTodayDateInput());
+    setIsSubmitting(true);
+    setErrorMsg("");
 
-    resetAndClose();
+    try {
+      const result = await onDepositTarget?.(selectedTarget.id, addValue, depositDate || getTodayDateInput());
+
+      if (result?.error) {
+        setErrorMsg(result.error.message || "Gagal menyimpan tabungan.");
+        return;
+      }
+
+      resetAndClose();
+    } catch (error) {
+      setErrorMsg(error.message || "Terjadi kesalahan saat menyimpan tabungan.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const modalHeading = isDeposit
@@ -185,8 +234,9 @@ export default function TargetModal({
           <button
             type="button"
             onClick={resetAndClose}
+            disabled={isSubmitting}
             aria-label="Tutup modal target"
-            className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark cursor-pointer"
+            className="rounded-full p-1.5 text-brand-muted transition-colors hover:bg-brand-bg hover:text-brand-dark disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -204,6 +254,7 @@ export default function TargetModal({
             onSubmit={handleDepositSubmit}
             onClose={resetAndClose}
             formatThousandsInput={formatThousandsInput}
+            isSubmitting={isSubmitting}
           />
         ) : (
           <TargetForm
@@ -223,6 +274,7 @@ export default function TargetModal({
             onSubmit={isEdit ? handleEditSubmit : handleCreateSubmit}
             onClose={resetAndClose}
             formatThousandsInput={formatThousandsInput}
+            isSubmitting={isSubmitting}
           />
         )}
       </div>

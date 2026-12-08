@@ -17,6 +17,7 @@ export default function TargetForm({
   onSubmit,
   onClose,
   formatThousandsInput,
+  isSubmitting,
 }) {
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4">
@@ -105,15 +106,17 @@ export default function TargetForm({
         <button
           type="button"
           onClick={onClose}
+          disabled={isSubmitting}
           className="rounded-xl border border-gray-200 bg-brand-surface px-4 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg cursor-pointer"
         >
           Batal
         </button>
         <button
           type="submit"
-          className="rounded-xl bg-brand-lime px-4 py-2 text-xs font-semibold text-brand-forest transition-opacity hover:opacity-90 cursor-pointer"
+          disabled={isSubmitting}
+          className="rounded-xl bg-brand-lime px-4 py-2 text-xs font-semibold text-brand-forest transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
         >
-          {isEdit ? "Simpan perubahan" : "Buat target"}
+          {isSubmitting ? "Menyimpan..." : isEdit ? "Simpan perubahan" : "Buat target"}
         </button>
       </div>
     </form>
