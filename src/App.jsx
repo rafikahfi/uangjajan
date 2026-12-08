@@ -4,6 +4,7 @@ import useAuth from "./hooks/useAuth";
 import useFinancialSettings from "./hooks/useFinancialSettings";
 import useProfile from "./hooks/useProfile";
 import SplashScreen from "./components/splash/SplashScreen";
+import LoginPage from "./pages/LoginPage";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/footer/Footer";
 import useNotifications from "./hooks/useNotifications";
@@ -319,33 +320,13 @@ export default function App() {
   // Belum memiliki session
   if (!auth.isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-bg px-5">
-        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm">
-          <h1 className="text-xl font-bold text-brand-dark">UangJajan</h1>
-
-          <p className="mt-3 text-sm text-brand-muted">Silakan pilih metode masuk untuk melanjutkan.</p>
-
-          <button
-            type="button"
-            onClick={auth.signInWithGoogle}
-            disabled={auth.isSigningInGoogle || auth.isSigningIn}
-            className="mt-5 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-brand-dark transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {auth.isSigningInGoogle ? "Menghubungkan ke Google..." : "Masuk dengan Google"}
-          </button>
-
-          <button
-            type="button"
-            onClick={auth.signInAsGuest}
-            disabled={auth.isSigningIn || auth.isSigningInGoogle}
-            className="mt-3 w-full rounded-xl bg-brand-forest px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {auth.isSigningIn ? "Membuat akun..." : "Masuk sebagai Guest"}
-          </button>
-
-          {auth.authError && <p className="mt-3 text-sm text-red-600">{auth.authError}</p>}
-        </div>
-      </div>
+      <LoginPage
+        onGoogleLogin={auth.signInWithGoogle}
+        onGuestLogin={auth.signInAsGuest}
+        isSigningIn={auth.isSigningIn}
+        isSigningInGoogle={auth.isSigningInGoogle}
+        authError={auth.authError}
+      />
     );
   }
 
