@@ -1,6 +1,7 @@
 import { supabase } from "./lib/supabaseClient";
 import { useState } from "react";
 import useAuth from "./hooks/useAuth";
+import useProfile from "./hooks/useProfile";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/footer/Footer";
 import useNotifications from "./hooks/useNotifications";
@@ -19,10 +20,20 @@ import useSavings from "./hooks/useSavings";
 const ACTIVE_TAB_STORAGE_KEY = "uangjajan_active_tab";
 const FINANCIAL_SETTINGS_STORAGE_KEY = "uangjajan_financial_settings_v1";
 const THEME_STORAGE_KEY = "uangjajan_theme_v1";
-const PROFILE_STORAGE_KEY = "uangjajan_profile_v1";
 
 export default function App() {
   const auth = useAuth();
+
+  // Mengambil profil dari Supabase
+  const {
+    profile,
+    isLoading: isProfileLoading,
+    profileError,
+    updateProfile,
+    uploadAvatar,
+    removeAvatar,
+    refreshProfile,
+  } = useProfile(auth.user);
 
   // State lokal yang belum dimigrasikan ke Supabase
   const [activeTab, setActiveTab] = useLocalStorage(ACTIVE_TAB_STORAGE_KEY, "beranda");
@@ -33,11 +44,6 @@ export default function App() {
 
   const [theme, setTheme] = useLocalStorage(THEME_STORAGE_KEY, "light");
   const isDarkMode = theme === "dark";
-
-  const [profile, setProfile] = useLocalStorage(PROFILE_STORAGE_KEY, {
-    name: "Rafi",
-    photo: null,
-  });
 
   const [operationError, setOperationError] = useState("");
 
@@ -310,27 +316,27 @@ export default function App() {
     );
   }
 
-  // Menunggu data keuangan dari Supabase
-  if (isTransactionsLoading || isTargetsLoading) {
+  // Menunggu data profil dan keuangan dari Supabase
+  if (isProfileLoading || isTransactionsLoading || isTargetsLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-bg">
-        <p className="text-sm text-brand-muted">Menyiapkan data keuangan...</p>
+        <p className="text-sm text-brand-muted">Menyiapkan data akun dan keuangan...</p>
       </div>
     );
   }
 
   // Menangani kegagalan mengambil data
-  if (transactionsError || targetsError) {
+  if (profileError || transactionsError || targetsError) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-bg px-5">
         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm">
           <h1 className="text-lg font-bold text-brand-dark">Gagal memuat data</h1>
 
-          <p className="mt-3 text-sm text-red-600">{transactionsError || targetsError}</p>
+          <p className="mt-3 text-sm text-red-600">{profileError || transactionsError || targetsError}</p>
 
           <button
             type="button"
-            onClick={() => Promise.all([refreshTransactions(), refreshTargets()])}
+            onClick={() => Promise.all([refreshProfile(), refreshTransactions(), refreshTargets()])}
             className="mt-5 w-full rounded-xl bg-brand-forest px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90"
           >
             Coba Lagi
@@ -413,7 +419,9 @@ export default function App() {
       {activeTab === "profil" && (
         <ProfilePage
           profile={profile}
-          onUpdateProfile={setProfile}
+          onUpdateProfile={updateProfile}
+          onUploadAvatar={uploadAvatar}
+          onRemoveAvatar={removeAvatar}
           financialSettings={financialSettings}
           onUpdateFinancialSettings={handleUpdateFinancialSettings}
           onResetFinances={handleResetFinances}

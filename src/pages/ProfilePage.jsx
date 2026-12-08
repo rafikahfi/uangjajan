@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CalendarDays, Camera, ImagePlus, Save, UserRound, Wallet, X, RefreshCcw } from "lucide-react";
 import { getFinancialPeriod } from "../utils/transactionMetrics";
 
@@ -47,22 +47,44 @@ function compressProfileImage(file) {
 export default function ProfilePage({
   profile,
   onUpdateProfile,
+  onUploadAvatar,
+  onRemoveAvatar,
   financialSettings,
   onUpdateFinancialSettings,
   onResetFinances,
 }) {
   const [userName, setUserName] = useState(() => profile?.name ?? "");
-  const [profilePhoto, setProfilePhoto] = useState(() => profile?.photo ?? null);
   const [photoError, setPhotoError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isRemovingPhoto, setIsRemovingPhoto] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [resetConfirmation, setResetConfirmation] = useState("");
   const [isResetting, setIsResetting] = useState(false);
   const [resetMessage, setResetMessage] = useState("");
   const fileInputRef = useRef(null);
 
+  const profilePhoto = profile?.photo ?? null;
+  const isPhotoProcessing = isUploadingPhoto || isRemovingPhoto;
+
   const periodStartDay = Number(financialSettings?.periodStartDay) || 27;
   const financialPeriod = getFinancialPeriod(periodStartDay);
+
+  // Sinkronisasi nama setelah profil selesai dimuat
+  useEffect(() => {
+    let isActive = true;
+
+    Promise.resolve().then(() => {
+      if (isActive) {
+        setUserName(profile?.name ?? "");
+      }
+    });
+
+    return () => {
+      isActive = false;
+    };
+  }, [profile?.name]);
 
   function handlePeriodStartDayChange(event) {
     onUpdateFinancialSettings({
@@ -74,7 +96,7 @@ export default function ProfilePage({
   async function handlePhotoChange(event) {
     const file = event.target.files?.[0];
 
-    if (!file) return;
+    if (!file || isPhotoProcessing) return;
 
     setPhotoError("");
     setSaveMessage("");
@@ -91,24 +113,52 @@ export default function ProfilePage({
       return;
     }
 
+    setIsUploadingPhoto(true);
+
     try {
       const compressedImage = await compressProfileImage(file);
-      setProfilePhoto(compressedImage);
-    } catch {
-      setPhotoError("Gagal memproses foto. Silakan coba gambar lain.");
-    }
+      const result = await onUploadAvatar(compressedImage);
 
-    event.target.value = "";
+      if (result?.error) {
+        throw result.error;
+      }
+
+      setPhotoError("");
+      setSaveMessage("Foto profil berhasil diperbarui.");
+    } catch (error) {
+      setPhotoError(error.message || "Gagal mengunggah foto profil.");
+    } finally {
+      setIsUploadingPhoto(false);
+      event.target.value = "";
+    }
   }
 
-  function handleRemovePhoto() {
-    setProfilePhoto(null);
+  async function handleRemovePhoto() {
+    if (isPhotoProcessing) return;
+
     setPhotoError("");
     setSaveMessage("");
+    setIsRemovingPhoto(true);
+
+    try {
+      const result = await onRemoveAvatar();
+
+      if (result?.error) {
+        throw result.error;
+      }
+
+      setSaveMessage("Foto profil berhasil dihapus.");
+    } catch (error) {
+      setPhotoError(error.message || "Gagal menghapus foto profil.");
+    } finally {
+      setIsRemovingPhoto(false);
+    }
   }
 
-  function handleSaveProfile(event) {
+  async function handleSaveProfile(event) {
     event.preventDefault();
+
+    if (isSavingProfile) return;
 
     const trimmedName = userName.trim();
 
@@ -117,14 +167,26 @@ export default function ProfilePage({
       return;
     }
 
-    onUpdateProfile({
-      ...profile,
-      name: trimmedName,
-      photo: profilePhoto,
-    });
+    setIsSavingProfile(true);
+    setSaveMessage("");
 
-    setUserName(trimmedName);
-    setSaveMessage("Profil berhasil diperbarui.");
+    try {
+      const result = await onUpdateProfile({
+        ...profile,
+        name: trimmedName,
+      });
+
+      if (result?.error) {
+        throw result.error;
+      }
+
+      setUserName(trimmedName);
+      setSaveMessage("Profil berhasil diperbarui.");
+    } catch (error) {
+      setSaveMessage(error.message || "Gagal memperbarui profil.");
+    } finally {
+      setIsSavingProfile(false);
+    }
   }
 
   function handleOpenResetModal() {
@@ -205,10 +267,15 @@ export default function ProfilePage({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
+                disabled={isPhotoProcessing}
                 aria-label="Ubah foto profil"
-                className="absolute right-0 bottom-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-brand-surface bg-brand-forest text-white transition-colors hover:bg-brand-forest/90"
+                className="absolute right-0 bottom-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-brand-surface bg-brand-forest text-white transition-colors hover:bg-brand-forest/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Camera className="h-4 w-4" aria-hidden="true" />
+                {isUploadingPhoto ? (
+                  <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                )}
               </button>
             </div>
 
@@ -216,24 +283,41 @@ export default function ProfilePage({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg"
+                disabled={isPhotoProcessing}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                Pilih foto
+                {isUploadingPhoto ? (
+                  <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                )}
+                {isUploadingPhoto ? "Mengunggah..." : "Pilih foto"}
               </button>
 
-              {profilePhoto && (
+              {profile?.avatarPath && (
                 <button
                   type="button"
                   onClick={handleRemovePhoto}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                  disabled={isPhotoProcessing}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                  Hapus foto
+                  {isRemovingPhoto ? (
+                    <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {isRemovingPhoto ? "Menghapus..." : "Hapus foto"}
                 </button>
               )}
 
-              <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoChange}
+                disabled={isPhotoProcessing}
+                className="hidden"
+              />
             </div>
           </div>
 
@@ -279,10 +363,20 @@ export default function ProfilePage({
 
             <button
               type="submit"
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-forest px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-forest/90"
+              disabled={isSavingProfile}
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-forest px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-forest/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Save className="h-4 w-4" aria-hidden="true" />
-              Simpan profil
+              {isSavingProfile ? (
+                <>
+                  <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Menyimpan...
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  Simpan profil
+                </>
+              )}
             </button>
           </div>
         </form>
