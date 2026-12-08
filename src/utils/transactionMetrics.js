@@ -180,7 +180,7 @@ function isWithinFinancialPeriod(dateString, period) {
   return dateString >= period.startDate && dateString <= period.endDate;
 }
 
-export function computeFinancialMetrics(transactions = [], targets = [], periodStartDay = 27) {
+export function computeFinancialMetrics(transactions = [], targets = [], periodStartDay = 27, openingBalance = 0) {
   const validTransactions = Array.isArray(transactions) ? transactions : [];
   const financialPeriod = getFinancialPeriod(periodStartDay);
 
@@ -223,7 +223,9 @@ export function computeFinancialMetrics(transactions = [], targets = [], periodS
     .filter((trx) => trx?.type === "saving")
     .reduce((total, trx) => total + (Number(trx.amount) || 0), 0);
 
-  const totalBalance = totalIncome - totalExpense + totalSavings;
+  const initialBalance = Number(openingBalance) || 0;
+
+  const totalBalance = initialBalance + totalIncome - totalExpense + totalSavings;
 
   let expenseStatusNote;
 

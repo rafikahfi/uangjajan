@@ -11,6 +11,7 @@ export default function HomePage({
   activeGoal = null,
   profile,
   periodStartDay = 27,
+  openingBalance = 0,
   isDarkMode = false,
   onSetTheme,
   onNavigateTab,
@@ -21,8 +22,8 @@ export default function HomePage({
   const [isBalanceHidden, setIsBalanceHidden] = useState(false);
 
   const { summary, recentActivities } = useMemo(
-    () => computeFinancialMetrics(transactions, targets, periodStartDay),
-    [transactions, targets, periodStartDay],
+    () => computeFinancialMetrics(transactions, targets, periodStartDay, openingBalance),
+    [transactions, targets, periodStartDay, openingBalance],
   );
 
   const hasTargets = Array.isArray(targets) && targets.length > 0;

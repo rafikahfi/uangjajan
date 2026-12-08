@@ -107,7 +107,7 @@ export default function TargetModal({
         return;
       }
 
-      resetAndClose();
+      onClose();
     } catch (error) {
       setErrorMsg(error.message || "Terjadi kesalahan saat membuat target.");
     } finally {
@@ -163,7 +163,7 @@ export default function TargetModal({
         return;
       }
 
-      resetAndClose();
+      onClose();
     } catch (error) {
       setErrorMsg(error.message || "Terjadi kesalahan saat memperbarui target.");
     } finally {
@@ -204,7 +204,7 @@ export default function TargetModal({
         return;
       }
 
-      resetAndClose();
+      onClose();
     } catch (error) {
       setErrorMsg(error.message || "Terjadi kesalahan saat menyimpan tabungan.");
     } finally {

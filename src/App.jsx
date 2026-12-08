@@ -1,8 +1,9 @@
 import { supabase } from "./lib/supabaseClient";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useAuth from "./hooks/useAuth";
 import useFinancialSettings from "./hooks/useFinancialSettings";
 import useProfile from "./hooks/useProfile";
+import SplashScreen from "./components/splash/SplashScreen";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/footer/Footer";
 import useNotifications from "./hooks/useNotifications";
@@ -34,6 +35,21 @@ export default function App() {
     refreshFinancialSettings,
   } = useFinancialSettings(auth.user);
 
+  const [isSplashVisible, setIsSplashVisible] = useState(
+    () => sessionStorage.getItem("uangjajan_splash_shown") !== "true",
+  );
+
+  useEffect(() => {
+    if (!isSplashVisible) return;
+
+    const timer = setTimeout(() => {
+      sessionStorage.setItem("uangjajan_splash_shown", "true");
+      setIsSplashVisible(false);
+    }, 2500);
+
+    return () => clearTimeout(timer);
+  }, [isSplashVisible]);
+
   // Mengambil profil dari Supabase
   const {
     profile,
@@ -54,6 +70,8 @@ export default function App() {
   const [operationError, setOperationError] = useState("");
 
   const periodStartDay = financialSettings?.periodStartDay ?? 27;
+
+  const openingBalance = financialSettings?.openingBalance ?? 0;
 
   // Mengambil transaksi dari Supabase
   const {
@@ -285,6 +303,10 @@ export default function App() {
     return { error: null };
   }
 
+  if (isSplashVisible) {
+    return <SplashScreen />;
+  }
+
   // Menunggu pemeriksaan session
   if (auth.isLoading) {
     return (
@@ -393,6 +415,7 @@ export default function App() {
           activeGoal={primaryGoal}
           profile={profile}
           periodStartDay={periodStartDay}
+          openingBalance={openingBalance}
           isDarkMode={isDarkMode}
           onSetTheme={setTheme}
           onNavigateTab={setActiveTab}
@@ -427,6 +450,7 @@ export default function App() {
           transactions={transactions}
           targets={targets}
           periodStartDay={periodStartDay}
+          openingBalance={openingBalance}
           onOpenTransactionModal={handleOpenTransactionModal}
         />
       )}
