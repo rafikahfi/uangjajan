@@ -62,7 +62,14 @@ export default function TransactionModal({
   }
 
   function handleTitleChange(e) {
-    setTitle(e.target.value);
+    const nextTitle = e.target.value;
+
+    setTitle(nextTitle);
+
+    if (/[^a-zA-Z0-9\s]/.test(nextTitle)) {
+      setErrorMsg("Jangan gunakan simbol atau karakter khusus pada judul transaksi.");
+      return;
+    }
 
     if (errorMsg) {
       setErrorMsg("");
@@ -101,6 +108,11 @@ export default function TransactionModal({
 
     if (!cleanTitle) {
       setErrorMsg("Isi nama atau catatan transaksi dulu.");
+      return;
+    }
+
+    if (/[^a-zA-Z0-9\s]/.test(cleanTitle)) {
+      setErrorMsg("Judul transaksi tidak boleh mengandung simbol atau karakter khusus.");
       return;
     }
 

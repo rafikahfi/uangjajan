@@ -14,10 +14,11 @@ export const TRANSACTION_SUMMARY = {
 export const TRANSACTION_CATEGORIES = [
   { label: "Makanan", type: "expense", tone: "orange" },
   { label: "Pemasukan", type: "income", tone: "green" },
+  { label: "Kesehatan", type: "expense", tone: "red" },
+  { label: "Cicilan", type: "expense", tone: "amber" },
   { label: "Sekolah", type: "expense", tone: "blue" },
   { label: "Hiburan", type: "expense", tone: "purple" },
   { label: "Belanja", type: "expense", tone: "pink" },
-  { label: "Kesehatan", type: "expense", tone: "red" },
 ];
 
 export const INITIAL_TRANSACTIONS = [];

@@ -5,6 +5,7 @@ const PROFILE_STORAGE_KEY = "uangjajan_profile_v1";
 
 export default function useProfile(user) {
   const userId = user?.id;
+  const isAnonymous = user?.is_anonymous === true;
 
   const [profile, setProfile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -255,6 +256,10 @@ export default function useProfile(user) {
         return { error: new Error("Sesi pengguna tidak ditemukan.") };
       }
 
+      if (isAnonymous) {
+        return { error: new Error("Hubungkan akun Google terlebih dahulu untuk mengganti foto profil.") };
+      }
+
       if (!compressedImage?.startsWith("data:image/")) {
         return { error: new Error("Format foto profil tidak valid.") };
       }
@@ -334,13 +339,17 @@ export default function useProfile(user) {
         };
       }
     },
-    [userId, profile, getProfilePhoto],
+    [userId, isAnonymous, profile, getProfilePhoto],
   );
 
   // Menghapus foto profil
   const removeAvatar = useCallback(async () => {
     if (!userId) {
       return { error: new Error("Sesi pengguna tidak ditemukan.") };
+    }
+
+    if (isAnonymous) {
+      return { error: new Error("Hubungkan akun Google terlebih dahulu untuk menghapus foto profil.") };
     }
 
     const oldAvatarPath = profile?.avatarPath;
@@ -382,7 +391,7 @@ export default function useProfile(user) {
       error: null,
       cleanupError: removeError || null,
     };
-  }, [userId, profile, getGooglePhoto]);
+  }, [userId, isAnonymous, profile, getGooglePhoto]);
   return {
     profile,
     isLoading,

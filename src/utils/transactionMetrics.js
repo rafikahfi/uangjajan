@@ -21,6 +21,13 @@ const CATEGORY_STYLE_MAP = {
     badgeLetter: "S",
     bucket: "needs",
   },
+  Cicilan: {
+    dotClass: "bg-amber-500",
+    barClass: "bg-amber-500",
+    badgeTone: "amber",
+    badgeLetter: "C",
+    bucket: "needs",
+  },
   Hiburan: {
     dotClass: "bg-purple-500",
     barClass: "bg-purple-500",

@@ -10,7 +10,6 @@ function renderMaskedRupiah(amount, isHidden, dotClass = "text-base sm:text-lg",
 
   return (
     <span className="inline-flex items-baseline gap-1.5">
-      {isNegative && <span>-</span>}
       <span>Rp</span>
       <span className={`font-bold tracking-widest ${dotClass}`}>••••••••</span>
     </span>

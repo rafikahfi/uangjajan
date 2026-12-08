@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import useLocalStorage from "../hooks/useLocalStorage";
 import { Moon, Sun } from "lucide-react";
 import { computeFinancialMetrics } from "../utils/transactionMetrics";
 import SummaryCards from "../components/home/SummaryCards";
@@ -19,7 +20,7 @@ export default function HomePage({
   onOpenCreateTargetModal,
   onOpenDepositModal,
 }) {
-  const [isBalanceHidden, setIsBalanceHidden] = useState(false);
+  const [isBalanceHidden, setIsBalanceHidden] = useLocalStorage("uangjajan_balance_hidden_v1", false);
 
   const { summary, recentActivities } = useMemo(
     () => computeFinancialMetrics(transactions, targets, periodStartDay, openingBalance),
@@ -51,9 +52,9 @@ export default function HomePage({
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-brand-surface text-brand-dark shadow-2xs transition-colors hover:border-brand-forest/30 hover:bg-brand-bg sm:hidden"
           >
             {isDarkMode ? (
-              <Sun className="h-4 w-4 text-brand-forest" aria-hidden="true" />
+              <Sun className={`h-4 w-4 ${!isDarkMode ? "text-brand-lime" : "text-brand-muted"}`} aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4 text-brand-forest" aria-hidden="true" />
+              <Moon className={`h-4 w-4 ${isDarkMode ? "text-brand-lime" : "text-brand-muted"}`} aria-hidden="true" />
             )}
           </button>
 
@@ -80,10 +81,10 @@ export default function HomePage({
               aria-label="Mode gelap"
               aria-pressed={isDarkMode}
               className={`inline-flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
-                isDarkMode ? "bg-brand-forest text-brand-surface" : "text-brand-muted hover:text-brand-dark"
+                isDarkMode ? "bg-brand-forest text-white" : "text-brand-muted hover:text-brand-dark"
               }`}
             >
-              <Moon className="h-4 w-4" aria-hidden="true" />
+              <Moon className="h-4 w-4" style={{ color: isDarkMode ? "#ffffff" : undefined }} aria-hidden="true" />
             </button>
           </div>
         </div>

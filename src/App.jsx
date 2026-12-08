@@ -445,6 +445,14 @@ export default function App() {
           financialSettings={financialSettings}
           onUpdateFinancialSettings={handleUpdateFinancialSettings}
           onResetFinances={handleResetFinances}
+          isDarkMode={isDarkMode}
+          onSetTheme={setTheme}
+          onSignOut={auth.signOut}
+          isSigningOut={auth.isSigningOut}
+          isAnonymous={auth.isAnonymous}
+          isGoogleUser={auth.isGoogleUser}
+          onLinkGoogle={auth.linkGoogleIdentity}
+          isLinkingGoogle={auth.isLinkingGoogle}
         />
       )}
 

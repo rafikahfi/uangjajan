@@ -1,5 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CalendarDays, Camera, ImagePlus, Save, UserRound, Wallet, X, RefreshCcw } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarDays,
+  Camera,
+  ImagePlus,
+  Save,
+  UserRound,
+  Wallet,
+  X,
+  RefreshCcw,
+  Sun,
+  Moon,
+  LogOut,
+  LogIn,
+  ShieldCheck,
+} from "lucide-react";
 import { getFinancialPeriod } from "../utils/transactionMetrics";
 
 function compressProfileImage(file) {
@@ -52,6 +67,14 @@ export default function ProfilePage({
   financialSettings,
   onUpdateFinancialSettings,
   onResetFinances,
+  isDarkMode = false,
+  onSetTheme,
+  onSignOut,
+  isSigningOut = false,
+  isAnonymous = false,
+  isGoogleUser = false,
+  onLinkGoogle,
+  isLinkingGoogle = false,
 }) {
   const [userName, setUserName] = useState(() => profile?.name ?? "");
   const [photoError, setPhotoError] = useState("");
@@ -72,6 +95,11 @@ export default function ProfilePage({
 
   const periodStartDay = Number(financialSettings?.periodStartDay) || 27;
   const financialPeriod = getFinancialPeriod(periodStartDay);
+
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  const [googleLinkError, setGoogleLinkError] = useState("");
 
   // Sinkronisasi nama setelah profil selesai dimuat
   useEffect(() => {
@@ -107,6 +135,18 @@ export default function ProfilePage({
       setPeriodError(error.message || "Gagal memperbarui periode keuangan.");
     } finally {
       setIsUpdatingPeriod(false);
+    }
+  }
+
+  async function handleLinkGoogle() {
+    if (isLinkingGoogle) return;
+
+    setGoogleLinkError("");
+
+    const result = await onLinkGoogle();
+
+    if (result?.error) {
+      setGoogleLinkError(result.error.message || "Gagal menghubungkan akun Google.");
     }
   }
 
@@ -244,6 +284,36 @@ export default function ProfilePage({
     }
   }
 
+  function handleOpenLogoutModal() {
+    setLogoutError("");
+    setIsLogoutModalOpen(true);
+  }
+
+  function handleCloseLogoutModal() {
+    if (isSigningOut) return;
+
+    setIsLogoutModalOpen(false);
+    setLogoutError("");
+  }
+
+  async function handleConfirmLogout() {
+    if (isSigningOut) return;
+
+    setLogoutError("");
+
+    try {
+      const result = await onSignOut();
+
+      if (result?.error) {
+        throw result.error;
+      }
+
+      setIsLogoutModalOpen(false);
+    } catch (error) {
+      setLogoutError(error.message || "Gagal keluar dari akun.");
+    }
+  }
+
   const profileInitial = userName.trim().charAt(0).toUpperCase() || "T";
 
   return (
@@ -281,65 +351,71 @@ export default function ProfilePage({
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isPhotoProcessing}
-                aria-label="Ubah foto profil"
-                className="absolute right-0 bottom-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-brand-surface bg-brand-forest text-white transition-colors hover:bg-brand-forest/90 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isUploadingPhoto ? (
-                  <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Camera className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isPhotoProcessing}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isUploadingPhoto ? (
-                  <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                )}
-                {isUploadingPhoto ? "Mengunggah..." : "Pilih foto"}
-              </button>
-
-              {profile?.avatarPath && (
+              {!isAnonymous && (
                 <button
                   type="button"
-                  onClick={handleRemovePhoto}
+                  onClick={() => fileInputRef.current?.click()}
                   disabled={isPhotoProcessing}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label="Ubah foto profil"
+                  className="absolute right-0 bottom-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-brand-surface bg-brand-forest text-white transition-colors hover:bg-brand-forest/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isRemovingPhoto ? (
+                  {isUploadingPhoto ? (
                     <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <X className="h-4 w-4" aria-hidden="true" />
+                    <Camera className="h-4 w-4" aria-hidden="true" />
                   )}
-                  {isRemovingPhoto ? "Menghapus..." : "Hapus foto"}
                 </button>
               )}
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoChange}
-                disabled={isPhotoProcessing}
-                className="hidden"
-              />
             </div>
+
+            {!isAnonymous && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isPhotoProcessing}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isUploadingPhoto ? (
+                    <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {isUploadingPhoto ? "Mengunggah..." : "Pilih foto"}
+                </button>
+
+                {profile?.avatarPath && (
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    disabled={isPhotoProcessing}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isRemovingPhoto ? (
+                      <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {isRemovingPhoto ? "Menghapus..." : "Hapus foto"}
+                  </button>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  disabled={isPhotoProcessing}
+                  className="hidden"
+                />
+              </div>
+            )}
           </div>
 
           <p className="mt-3 text-xs text-brand-muted">
-            Gunakan gambar maksimal 5 MB. Foto akan dikompres otomatis sebelum disimpan.
+            {isAnonymous
+              ? "Hubungkan akun Google terlebih dahulu untuk menggunakan foto profil."
+              : "Gunakan gambar maksimal 5 MB. Foto akan dikompres otomatis sebelum disimpan."}
           </p>
 
           {photoError && (
@@ -381,7 +457,7 @@ export default function ProfilePage({
             <button
               type="submit"
               disabled={isSavingProfile}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-forest px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-forest/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full  cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-forest px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-forest/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSavingProfile ? (
                 <>
@@ -397,6 +473,124 @@ export default function ProfilePage({
             </button>
           </div>
         </form>
+      </section>
+
+      {/* Status Akun */}
+      <section className="mt-5 rounded-3xl border border-gray-100 bg-brand-surface p-5 shadow-xs sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-bg text-brand-forest">
+            {isAnonymous ? (
+              <LogIn className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            )}
+          </span>
+
+          <div>
+            <h2 className="font-bold text-brand-dark">Status akun</h2>
+            <p className="mt-0.5 text-xs text-brand-muted">
+              {isAnonymous
+                ? "Akunmu masih menggunakan mode Guest."
+                : isGoogleUser
+                  ? "Akunmu sudah terhubung dengan Google."
+                  : "Akunmu sudah terautentikasi."}
+            </p>
+          </div>
+        </div>
+
+        {isAnonymous && (
+          <>
+            <div className="mt-4 rounded-2xl bg-brand-bg p-4">
+              <p className="text-sm font-semibold text-brand-dark">Hubungkan akun Google</p>
+              <p className="mt-1 text-xs leading-relaxed text-brand-muted">
+                Hubungkan akun Google agar akun Guest-mu memiliki akses pemulihan dan dapat digunakan di perangkat lain.
+                Data keuangan dan profil yang sudah dibuat tetap menggunakan akun yang sama.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLinkGoogle}
+              disabled={isLinkingGoogle}
+              className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-forest px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-forest/90 disabled:cursor-not-allowed disabled:opacity-50 "
+            >
+              {isLinkingGoogle ? (
+                <>
+                  <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Menghubungkan...
+                </>
+              ) : (
+                <>
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  Login dengan Google
+                </>
+              )}
+            </button>
+
+            {googleLinkError && (
+              <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+                {googleLinkError}
+              </p>
+            )}
+          </>
+        )}
+
+        {isGoogleUser && (
+          <div className="mt-4 rounded-2xl bg-brand-bg p-4">
+            <p className="text-sm font-semibold text-emerald-700">Akun Google terhubung</p>
+            <p className="mt-1 text-xs leading-relaxed text-brand-muted">
+              Akunmu sudah terhubung dengan Google dan dapat digunakan untuk login kembali.
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* Pengaturan Tampilan */}
+      <section className="mt-5 rounded-3xl border border-gray-100 bg-brand-surface p-5 shadow-xs sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-bg text-brand-forest">
+            {isDarkMode ? (
+              <Moon className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Sun className="h-5 w-5" aria-hidden="true" />
+            )}
+          </span>
+
+          <div>
+            <h2 className="font-bold text-brand-dark">Pengaturan tampilan</h2>
+            <p className="mt-0.5 text-xs text-brand-muted">Sesuaikan tampilan aplikasi sesuai preferensimu.</p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => onSetTheme("light")}
+            aria-pressed={!isDarkMode}
+            className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${
+              !isDarkMode
+                ? "border-brand-forest bg-brand-forest text-white"
+                : "border-gray-200 text-brand-muted hover:bg-brand-bg"
+            }`}
+          >
+            <Sun className="h-4 w-4" aria-hidden="true" />
+            Light Mode
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSetTheme("dark")}
+            aria-pressed={isDarkMode}
+            className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${
+              isDarkMode
+                ? "border-brand-forest bg-brand-forest text-white"
+                : "border-gray-200 text-brand-muted hover:bg-brand-bg"
+            }`}
+          >
+            <Moon className="h-4 w-4" aria-hidden="true" />
+            Dark Mode
+          </button>
+        </div>
       </section>
 
       <section className="mt-5 rounded-3xl border border-gray-100 bg-brand-surface p-5 shadow-xs sm:p-6">
@@ -427,7 +621,7 @@ export default function ProfilePage({
               value={periodStartDay}
               onChange={handlePeriodStartDayChange}
               disabled={isUpdatingPeriod}
-              className="w-full rounded-xl border border-gray-200 bg-brand-surface px-4 py-3 text-sm font-semibold text-brand-dark outline-none transition-colors hover:border-brand-forest/40 focus:border-brand-forest disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-xs"
+              className="w-full rounded-xl border border-gray-200 bg-brand-surface px-4 py-3 text-sm font-semibold text-brand-dark outline-none transition-colors hover:border-brand-forest/40 focus:border-brand-forest disabled:cursor-not-allowed disabled:opacity-60 "
             >
               {Array.from({ length: 28 }, (_, index) => index + 1).map((day) => (
                 <option key={day} value={day}>
@@ -484,10 +678,33 @@ export default function ProfilePage({
         <button
           type="button"
           onClick={handleOpenResetModal}
-          className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 sm:w-auto"
+          className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 "
         >
           <RefreshCcw className="h-4 w-4" aria-hidden="true" />
           Reset semua data keuangan
+        </button>
+      </section>
+
+      {/* Logout */}
+      <section className="mt-5 rounded-3xl border border-red-100 bg-brand-surface p-5 shadow-xs sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-100 text-red-700">
+            <LogOut className="h-5 w-5" aria-hidden="true" />
+          </span>
+
+          <div>
+            <h2 className="font-bold text-brand-dark">Keluar dari akun</h2>
+            <p className="mt-0.5 text-xs text-brand-muted">Akhiri sesi dan keluar dari akun UangJajan.</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenLogoutModal}
+          className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+        >
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          Logout
         </button>
       </section>
 
@@ -586,6 +803,83 @@ export default function ProfilePage({
                   </>
                 ) : (
                   "Ya, reset keuangan"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Logout */}
+      {isLogoutModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) handleCloseLogoutModal();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-modal-title"
+            className="w-full max-w-md rounded-3xl bg-brand-surface p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-700">
+                <LogOut className="h-6 w-6" aria-hidden="true" />
+              </span>
+
+              <button
+                type="button"
+                onClick={handleCloseLogoutModal}
+                disabled={isSigningOut}
+                aria-label="Tutup modal"
+                className="rounded-lg p-2 text-brand-muted transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <h2 id="logout-modal-title" className="mt-4 text-xl font-bold text-brand-dark">
+              Yakin ingin keluar?
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-brand-muted">
+              Kamu akan keluar dari akun UangJajan dan diarahkan kembali ke halaman login.
+            </p>
+
+            {logoutError && (
+              <p role="alert" className="mt-4 text-xs font-medium text-red-600">
+                {logoutError}
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={handleCloseLogoutModal}
+                disabled={isSigningOut}
+                className="cursor-pointer rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmLogout}
+                disabled={isSigningOut}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isSigningOut ? (
+                  <>
+                    <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Keluar...
+                  </>
+                ) : (
+                  <>
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Ya, Logout
+                  </>
                 )}
               </button>
             </div>
