@@ -63,6 +63,8 @@ export default function ProfilePage({
   const [resetConfirmation, setResetConfirmation] = useState("");
   const [isResetting, setIsResetting] = useState(false);
   const [resetMessage, setResetMessage] = useState("");
+  const [isUpdatingPeriod, setIsUpdatingPeriod] = useState(false);
+  const [periodError, setPeriodError] = useState("");
   const fileInputRef = useRef(null);
 
   const profilePhoto = profile?.photo ?? null;
@@ -86,11 +88,26 @@ export default function ProfilePage({
     };
   }, [profile?.name]);
 
-  function handlePeriodStartDayChange(event) {
-    onUpdateFinancialSettings({
-      ...financialSettings,
-      periodStartDay: Number(event.target.value),
-    });
+  async function handlePeriodStartDayChange(event) {
+    const nextPeriodStartDay = Number(event.target.value);
+
+    setPeriodError("");
+    setIsUpdatingPeriod(true);
+
+    try {
+      const result = await onUpdateFinancialSettings({
+        ...financialSettings,
+        periodStartDay: nextPeriodStartDay,
+      });
+
+      if (result?.error) {
+        throw result.error;
+      }
+    } catch (error) {
+      setPeriodError(error.message || "Gagal memperbarui periode keuangan.");
+    } finally {
+      setIsUpdatingPeriod(false);
+    }
   }
 
   async function handlePhotoChange(event) {
@@ -404,18 +421,29 @@ export default function ProfilePage({
             berjalan dari tanggal 27 sampai tanggal 26 bulan berikutnya.
           </p>
 
-          <select
-            id="period-start-day"
-            value={periodStartDay}
-            onChange={handlePeriodStartDayChange}
-            className="mt-4 w-full rounded-xl border border-gray-200 bg-brand-surface px-4 py-3 text-sm font-semibold text-brand-dark outline-none transition-colors hover:border-brand-forest/40 focus:border-brand-forest sm:max-w-xs"
-          >
-            {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
-              <option key={day} value={day}>
-                Tanggal {day}
-              </option>
-            ))}
-          </select>
+          <div className="mt-4">
+            <select
+              id="period-start-day"
+              value={periodStartDay}
+              onChange={handlePeriodStartDayChange}
+              disabled={isUpdatingPeriod}
+              className="w-full rounded-xl border border-gray-200 bg-brand-surface px-4 py-3 text-sm font-semibold text-brand-dark outline-none transition-colors hover:border-brand-forest/40 focus:border-brand-forest disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-xs"
+            >
+              {Array.from({ length: 28 }, (_, index) => index + 1).map((day) => (
+                <option key={day} value={day}>
+                  Tanggal {day}
+                </option>
+              ))}
+            </select>
+
+            {isUpdatingPeriod && <p className="mt-2 text-xs font-medium text-brand-muted">Menyimpan pengaturan...</p>}
+
+            {periodError && (
+              <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+                {periodError}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="mt-5 rounded-2xl bg-brand-bg p-4">

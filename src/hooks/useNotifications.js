@@ -1,13 +1,6 @@
-import { useEffect } from "react";
-import useLocalStorage from "./useLocalStorage";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { supabase } from "../lib/supabaseClient";
 import { getFinancialPeriod } from "../utils/transactionMetrics";
-
-const NOTIFICATION_STORAGE_KEY = "uangjajan_notifications_v1";
-
-const INITIAL_NOTIFICATION_STATE = {
-  items: [],
-  reminderStartDate: "",
-};
 
 function getTodayIsoDate() {
   const now = new Date();
@@ -54,7 +47,7 @@ function isValidTransactionDate(date) {
 function getLatestSavingDate(transactions) {
   return (
     transactions
-      .filter((item) => item?.type === "saving" && isValidTransactionDate(item.date))
+      .filter((item) => item?.type === "saving" && Number(item.amount) < 0 && isValidTransactionDate(item.date))
       .map((item) => item.date)
       .sort((a, b) => b.localeCompare(a))[0] || ""
   );
@@ -106,13 +99,14 @@ function getBudgetNotifications(transactions, period, createdAt) {
 
     const amount = Number(trx.amount) || 0;
 
+    if (trx.type === "saving") continue;
+
     if (amount > 0) {
       periodIncome += amount;
       continue;
     }
 
-    // Tabungan tidak dihitung sebagai pengeluaran kebutuhan/keinginan.
-    if (amount >= 0 || trx.type === "saving") continue;
+    if (amount >= 0) continue;
 
     const expense = Math.abs(amount);
 
@@ -178,7 +172,6 @@ function getTargetNotifications(targets, createdAt) {
 function getUnusualExpenseNotifications(transactions, period, today, createdAt) {
   const elapsedDays = getDayDifference(period.startDate, today);
 
-  // Butuh minimal tiga hari sebelumnya sebagai pembanding.
   if (elapsedDays < 3) return [];
 
   let previousExpense = 0;
@@ -222,7 +215,6 @@ function getUnusualExpenseNotifications(transactions, period, today, createdAt) 
 }
 
 function getSavingReminderNotification(transactions, targets, reminderStartDate, today, createdAt) {
-  // Tidak perlu mengingatkan jika pengguna belum memiliki target.
   if (targets.length === 0) return null;
 
   const latestSavingDate = getLatestSavingDate(transactions);
@@ -241,109 +233,195 @@ function getSavingReminderNotification(transactions, targets, reminderStartDate,
   });
 }
 
-function normalizeNotificationState(value) {
-  if (Array.isArray(value)) {
-    return {
-      items: value,
-      reminderStartDate: "",
-    };
-  }
-
-  if (!value || typeof value !== "object") {
-    return INITIAL_NOTIFICATION_STATE;
-  }
-
+function mapNotificationFromSupabase(notification) {
   return {
-    items: Array.isArray(value.items) ? value.items : [],
-    reminderStartDate: typeof value.reminderStartDate === "string" ? value.reminderStartDate : "",
+    id: notification.id,
+    dedupeKey: notification.dedupe_key,
+    type: notification.type,
+    title: notification.title,
+    message: notification.message,
+    createdAt: notification.created_at,
+    isRead: notification.is_read,
   };
 }
 
-export default function useNotifications(transactions = [], targets = [], periodStartDay = 27) {
-  const [storedState, setStoredState] = useLocalStorage(NOTIFICATION_STORAGE_KEY, INITIAL_NOTIFICATION_STATE);
+export default function useNotifications(
+  transactions = [],
+  targets = [],
+  periodStartDay = 27,
+  userId,
+  reminderStartDate,
+  updateReminderStartDate,
+  isDataReady = true,
+) {
+  const [notifications, setNotifications] = useState([]);
+  const requestIdRef = useRef(0);
 
-  const notificationState = normalizeNotificationState(storedState);
-  const notifications = notificationState.items;
+  const refreshNotifications = useCallback(async () => {
+    if (!userId) {
+      setNotifications([]);
+      return { error: null };
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id, dedupe_key, type, title, message, is_read, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setNotifications((data || []).map(mapNotificationFromSupabase));
+
+      return { error: null };
+    } catch (error) {
+      console.error("Gagal mengambil notifikasi:", error);
+      return { error };
+    }
+  }, [userId]);
 
   useEffect(() => {
-    const today = getTodayIsoDate();
-    const createdAt = new Date().toISOString();
-
-    const safeTransactions = Array.isArray(transactions) ? transactions : [];
-    const safeTargets = Array.isArray(targets) ? targets : [];
-
-    let reminderStartDate = notificationState.reminderStartDate;
-
-    // Jika belum pernah menabung dan sudah memiliki target,
-    // mulai hitung tujuh hari sejak sistem pertama kali mendeteksinya.
-    if (!getLatestSavingDate(safeTransactions) && safeTargets.length > 0 && !reminderStartDate) {
-      reminderStartDate = today;
+    if (!userId || !isDataReady) {
+      return;
     }
 
-    const financialPeriod = getFinancialPeriod(periodStartDay);
-    const candidates = [
-      ...getBudgetNotifications(safeTransactions, financialPeriod, createdAt),
-      ...getTargetNotifications(safeTargets, createdAt),
-      ...getUnusualExpenseNotifications(safeTransactions, financialPeriod, today, createdAt),
-    ];
+    let isActive = true;
+    const requestId = ++requestIdRef.current;
 
-    const savingReminder = getSavingReminderNotification(
-      safeTransactions,
-      safeTargets,
-      reminderStartDate,
-      today,
-      createdAt,
-    );
+    async function processNotifications() {
+      try {
+        const today = getTodayIsoDate();
+        const createdAt = new Date().toISOString();
 
-    if (savingReminder) {
-      candidates.push(savingReminder);
-    }
+        const safeTransactions = Array.isArray(transactions) ? transactions : [];
+        const safeTargets = Array.isArray(targets) ? targets : [];
 
-    setStoredState((previousValue) => {
-      const previous = normalizeNotificationState(previousValue);
-      const existingIds = new Set(previous.items.map((item) => item.id));
+        let currentReminderStartDate = reminderStartDate || "";
 
-      const newNotifications = candidates.filter((item) => !existingIds.has(item.id));
+        // Mulai menghitung pengingat jika belum pernah menabung.
+        if (!getLatestSavingDate(safeTransactions) && safeTargets.length > 0 && !currentReminderStartDate) {
+          const result = await updateReminderStartDate(today);
 
-      const nextReminderStartDate = reminderStartDate || previous.reminderStartDate;
+          if (result?.error) throw result.error;
 
-      if (newNotifications.length === 0 && nextReminderStartDate === previous.reminderStartDate) {
-        return previousValue;
+          currentReminderStartDate = today;
+        }
+
+        const financialPeriod = getFinancialPeriod(periodStartDay);
+
+        const candidates = [
+          ...getBudgetNotifications(safeTransactions, financialPeriod, createdAt),
+          ...getTargetNotifications(safeTargets, createdAt),
+          ...getUnusualExpenseNotifications(safeTransactions, financialPeriod, today, createdAt),
+        ];
+
+        const savingReminder = getSavingReminderNotification(
+          safeTransactions,
+          safeTargets,
+          currentReminderStartDate,
+          today,
+          createdAt,
+        );
+
+        if (savingReminder) {
+          candidates.push(savingReminder);
+        }
+
+        if (!isActive || requestId !== requestIdRef.current) return;
+
+        // Simpan notifikasi baru tanpa membuat duplikat.
+        if (candidates.length > 0) {
+          const rows = candidates.map((item) => ({
+            user_id: userId,
+            dedupe_key: item.id,
+            type: item.type,
+            title: item.title,
+            message: item.message,
+          }));
+
+          const { error } = await supabase.from("notifications").upsert(rows, {
+            onConflict: "user_id,dedupe_key",
+            ignoreDuplicates: true,
+          });
+
+          if (error) throw error;
+        }
+
+        if (!isActive || requestId !== requestIdRef.current) return;
+
+        await refreshNotifications();
+      } catch (error) {
+        console.error("Gagal memproses notifikasi:", error);
       }
+    }
 
-      return {
-        items: [...previous.items, ...newNotifications],
-        reminderStartDate: nextReminderStartDate,
-      };
+    Promise.resolve().then(() => {
+      if (isActive) {
+        processNotifications();
+      }
     });
-  }, [transactions, targets, periodStartDay, notificationState.reminderStartDate, setStoredState]);
 
-  function markNotificationAsRead(notificationId) {
-    if (!notificationId) return;
+    return () => {
+      isActive = false;
+    };
+  }, [
+    transactions,
+    targets,
+    periodStartDay,
+    userId,
+    reminderStartDate,
+    updateReminderStartDate,
+    isDataReady,
+    refreshNotifications,
+  ]);
 
-    setStoredState((previousValue) => {
-      const previous = normalizeNotificationState(previousValue);
+  const markNotificationAsRead = useCallback(
+    async (notificationId) => {
+      if (!userId || !notificationId) return { error: null };
 
-      return {
-        ...previous,
-        items: previous.items.map((item) => (item.id === notificationId ? { ...item, isRead: true } : item)),
-      };
-    });
-  }
+      try {
+        const { error } = await supabase
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("id", notificationId)
+          .eq("user_id", userId);
 
-  function markAllNotificationsAsRead() {
-    setStoredState((previousValue) => {
-      const previous = normalizeNotificationState(previousValue);
+        if (error) throw error;
 
-      return {
-        ...previous,
-        items: previous.items.map((item) => ({
-          ...item,
-          isRead: true,
-        })),
-      };
-    });
-  }
+        setNotifications((previous) =>
+          previous.map((item) => (item.id === notificationId ? { ...item, isRead: true } : item)),
+        );
+
+        return { error: null };
+      } catch (error) {
+        console.error("Gagal menandai notifikasi:", error);
+        return { error };
+      }
+    },
+    [userId],
+  );
+
+  const markAllNotificationsAsRead = useCallback(async () => {
+    if (!userId) return { error: null };
+
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("user_id", userId)
+        .eq("is_read", false);
+
+      if (error) throw error;
+
+      setNotifications((previous) => previous.map((item) => ({ ...item, isRead: true })));
+
+      return { error: null };
+    } catch (error) {
+      console.error("Gagal menandai semua notifikasi:", error);
+      return { error };
+    }
+  }, [userId]);
 
   const unreadCount = notifications.filter((item) => !item.isRead).length;
 
@@ -352,5 +430,6 @@ export default function useNotifications(transactions = [], targets = [], period
     unreadCount,
     markNotificationAsRead,
     markAllNotificationsAsRead,
+    refreshNotifications,
   };
 }

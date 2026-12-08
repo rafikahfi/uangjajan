@@ -1,6 +1,7 @@
 import { supabase } from "./lib/supabaseClient";
 import { useState } from "react";
 import useAuth from "./hooks/useAuth";
+import useFinancialSettings from "./hooks/useFinancialSettings";
 import useProfile from "./hooks/useProfile";
 import Navbar from "./components/navbar/Navbar";
 import Footer from "./components/footer/Footer";
@@ -18,11 +19,20 @@ import useLocalStorage from "./hooks/useLocalStorage";
 import useSavings from "./hooks/useSavings";
 
 const ACTIVE_TAB_STORAGE_KEY = "uangjajan_active_tab";
-const FINANCIAL_SETTINGS_STORAGE_KEY = "uangjajan_financial_settings_v1";
+
 const THEME_STORAGE_KEY = "uangjajan_theme_v1";
 
 export default function App() {
   const auth = useAuth();
+
+  const {
+    financialSettings,
+    isLoading: isFinancialSettingsLoading,
+    settingsError,
+    updateFinancialSettings,
+    updateReminderStartDate,
+    refreshFinancialSettings,
+  } = useFinancialSettings(auth.user);
 
   // Mengambil profil dari Supabase
   const {
@@ -37,10 +47,6 @@ export default function App() {
 
   // State lokal yang belum dimigrasikan ke Supabase
   const [activeTab, setActiveTab] = useLocalStorage(ACTIVE_TAB_STORAGE_KEY, "beranda");
-
-  const [financialSettings, setFinancialSettings] = useLocalStorage(FINANCIAL_SETTINGS_STORAGE_KEY, {
-    periodStartDay: 27,
-  });
 
   const [theme, setTheme] = useLocalStorage(THEME_STORAGE_KEY, "light");
   const isDarkMode = theme === "dark";
@@ -93,6 +99,10 @@ export default function App() {
     transactions,
     targets,
     periodStartDay,
+    auth.user?.id,
+    financialSettings?.reminderStartDate,
+    updateReminderStartDate,
+    !isTransactionsLoading && !isTargetsLoading && !isFinancialSettingsLoading,
   );
 
   // Modal transaksi
@@ -246,8 +256,9 @@ export default function App() {
     return result;
   }
 
-  function handleUpdateFinancialSettings(updatedSettings) {
-    setFinancialSettings(updatedSettings);
+  // Mengubah pengaturan keuangan di Supabase
+  async function handleUpdateFinancialSettings(updatedSettings) {
+    return await updateFinancialSettings(updatedSettings);
   }
 
   async function handleResetFinances() {
@@ -317,7 +328,7 @@ export default function App() {
   }
 
   // Menunggu data profil dan keuangan dari Supabase
-  if (isProfileLoading || isTransactionsLoading || isTargetsLoading) {
+  if (isProfileLoading || isTransactionsLoading || isTargetsLoading || isFinancialSettingsLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-bg">
         <p className="text-sm text-brand-muted">Menyiapkan data akun dan keuangan...</p>
@@ -326,17 +337,21 @@ export default function App() {
   }
 
   // Menangani kegagalan mengambil data
-  if (profileError || transactionsError || targetsError) {
+  if (profileError || transactionsError || targetsError || settingsError) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-bg px-5">
         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm">
           <h1 className="text-lg font-bold text-brand-dark">Gagal memuat data</h1>
 
-          <p className="mt-3 text-sm text-red-600">{profileError || transactionsError || targetsError}</p>
+          <p className="mt-3 text-sm text-red-600">
+            {profileError || transactionsError || targetsError || settingsError}
+          </p>
 
           <button
             type="button"
-            onClick={() => Promise.all([refreshProfile(), refreshTransactions(), refreshTargets()])}
+            onClick={() =>
+              Promise.all([refreshProfile(), refreshTransactions(), refreshTargets(), refreshFinancialSettings()])
+            }
             className="mt-5 w-full rounded-xl bg-brand-forest px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90"
           >
             Coba Lagi
