@@ -12,7 +12,7 @@ export default function TargetPage({
   onDeleteTarget,
 }) {
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-wider text-brand-forest uppercase">Uang Jajan</p>

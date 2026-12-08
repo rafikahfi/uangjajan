@@ -188,6 +188,7 @@ export function computeFinancialMetrics(transactions = [], targets = [], periodS
   let totalExpense = 0;
   let monthlyIncome = 0;
   let monthlyExpense = 0;
+  let monthlySavings = 0;
 
   const monthlyCategories = {};
 
@@ -211,10 +212,18 @@ export function computeFinancialMetrics(transactions = [], targets = [], periodS
         const categoryName = normalizeCategoryName(trx.category);
         monthlyCategories[categoryName] = (monthlyCategories[categoryName] || 0) + amount;
       }
+    } else if (type === "saving") {
+      if (isInCurrentPeriod) {
+        monthlySavings -= Number(trx.amount) || 0;
+      }
     }
   }
 
-  const totalBalance = totalIncome - totalExpense;
+  const totalSavings = validTransactions
+    .filter((trx) => trx?.type === "saving")
+    .reduce((total, trx) => total + (Number(trx.amount) || 0), 0);
+
+  const totalBalance = totalIncome - totalExpense + totalSavings;
 
   let expenseStatusNote;
 
@@ -244,6 +253,7 @@ export function computeFinancialMetrics(transactions = [], targets = [], periodS
     totalBalance,
     monthlyIncome,
     monthlyExpense,
+    monthlySavings,
     expenseStatusNote,
     periodLabel: financialPeriod.label,
     periodStartDate: financialPeriod.startDate,
@@ -299,8 +309,7 @@ export function computeFinancialMetrics(transactions = [], targets = [], periodS
   const wantsBudget = Math.round(monthlyIncome * 0.3);
   const savingsBudget = Math.round(monthlyIncome * 0.2);
 
-  const netCashflow = monthlyIncome - monthlyExpense;
-  const actualSavings = Math.max(0, netCashflow);
+  const actualSavings = Math.max(0, monthlySavings);
 
   const savedInGoals = Array.isArray(targets)
     ? targets.reduce((sum, item) => sum + (Number(item?.savedAmount) || 0), 0)

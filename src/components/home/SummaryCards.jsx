@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, BarChart2, Eye, EyeOff, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart2, Eye, EyeOff, PiggyBank, Plus } from "lucide-react";
 import { formatRupiah } from "../../utils/formatCurrency";
 
 function renderMaskedRupiah(amount, isHidden, dotClass = "text-base sm:text-lg", showNegativeSign = false) {
@@ -26,6 +26,27 @@ export default function SummaryCards({
   const expenseRatio =
     summary.monthlyIncome > 0 ? Math.min(100, Math.round((summary.monthlyExpense / summary.monthlyIncome) * 100)) : 0;
 
+  const summaryItems = [
+    {
+      label: "Uang masuk",
+      amount: summary.monthlyIncome,
+      Icon: ArrowDown,
+      iconClass: "bg-brand-lime text-brand-forest",
+    },
+    {
+      label: "Uang keluar",
+      amount: summary.monthlyExpense,
+      Icon: ArrowUp,
+      iconClass: "bg-brand-coral/25 text-brand-coral",
+    },
+    {
+      label: "Uang ditabung",
+      amount: summary.monthlySavings ?? 0,
+      Icon: PiggyBank,
+      iconClass: "bg-blue-400/20 text-blue-200",
+    },
+  ];
+
   return (
     <section aria-label="Ringkasan saldo dan pengeluaran" className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-brand-forest p-6 text-white shadow-sm lg:col-span-7 lg:p-7">
@@ -42,7 +63,7 @@ export default function SummaryCards({
             onClick={onToggleBalanceHidden}
             aria-label={isBalanceHidden ? "Tampilkan nominal saldo" : "Sembunyikan nominal saldo"}
             aria-pressed={isBalanceHidden}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 cursor-pointer"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20"
           >
             {isBalanceHidden ? (
               <Eye className="h-4 w-4" aria-hidden="true" />
@@ -52,37 +73,30 @@ export default function SummaryCards({
           </button>
         </div>
 
-        <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-lime text-brand-forest">
-                <ArrowDown className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div>
-                <span className="block text-xs text-white/70">Uang masuk</span>
-                <span className="text-sm font-semibold">
-                  {renderMaskedRupiah(summary.monthlyIncome, isBalanceHidden, "text-xs")}
+        <div className="mt-7 flex flex-col gap-5">
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:items-end sm:justify-between sm:gap-3">
+            {summaryItems.map(({ label, amount, Icon, iconClass }) => (
+              <div key={label} className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full sm:h-8 sm:w-8 ${iconClass}`}
+                >
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                 </span>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-coral/25 text-brand-coral">
-                <ArrowUp className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div>
-                <span className="block text-xs text-white/70">Uang keluar</span>
-                <span className="text-sm font-semibold">
-                  {renderMaskedRupiah(summary.monthlyExpense, isBalanceHidden, "text-xs")}
-                </span>
+                <div className="min-w-0">
+                  <span className="block text-[11px] text-white/70 sm:text-xs">{label}</span>
+                  <span className="text-xs font-semibold sm:text-sm">
+                    {renderMaskedRupiah(amount, isBalanceHidden, "text-[10px]")}
+                  </span>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
 
           <button
             type="button"
             onClick={onOpenTransactionModal}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-lime px-5 py-2.5 text-sm font-semibold text-brand-forest transition-opacity hover:opacity-90 sm:w-auto cursor-pointer"
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-lime px-5 py-2.5 text-sm font-semibold text-brand-forest transition-opacity hover:opacity-90"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Catat transaksi</span>
