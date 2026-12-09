@@ -333,6 +333,7 @@ export default function App() {
         isSigningIn={auth.isSigningIn}
         isSigningInGoogle={auth.isSigningInGoogle}
         authError={auth.authError}
+        accountDeleted={auth.accountDeleted}
       />
     );
   }
@@ -456,6 +457,8 @@ export default function App() {
           onSetTheme={setTheme}
           onSignOut={auth.signOut}
           isSigningOut={auth.isSigningOut}
+          onDeleteAccount={auth.deleteAccount}
+          isDeletingAccount={auth.isDeletingAccount}
           isAnonymous={auth.isAnonymous}
           isGoogleUser={auth.isGoogleUser}
           onLinkGoogle={auth.linkGoogleIdentity}

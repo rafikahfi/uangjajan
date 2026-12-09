@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 export default function UserMenu({ profile, profileLabel = "Profil", onNavigateProfile }) {
   const userName = profile?.name?.trim() || "Teman";
   const profileInitial = userName.charAt(0).toUpperCase();
+  const [failedProfilePhoto, setFailedProfilePhoto] = useState("");
 
   return (
     <div className="flex items-center">
@@ -12,8 +14,14 @@ export default function UserMenu({ profile, profileLabel = "Profil", onNavigateP
         aria-label={`${profileLabel} ${userName}`}
         className="flex cursor-pointer items-center gap-2 rounded-full bg-brand-surface px-3 py-1.5 text-left transition-colors hover:bg-gray-50 in-data-[theme=dark]:bg-white/5 in-data-[theme=dark]:hover:bg-white/10"
       >
-        {profile?.photo ? (
-          <img src={profile.photo} alt="" aria-hidden="true" className="h-7 w-7 rounded-full object-cover" />
+        {profile?.photo && failedProfilePhoto !== profile.photo ? (
+          <img
+            src={profile.photo}
+            alt=""
+            aria-hidden="true"
+            onError={() => setFailedProfilePhoto(profile.photo)}
+            className="h-7 w-7 rounded-full object-cover"
+          />
         ) : (
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-200 text-xs font-bold text-orange-900">
             {profileInitial}

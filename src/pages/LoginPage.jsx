@@ -1,6 +1,13 @@
 import logo from "../assets/uangjajanlogo.png";
 
-export default function LoginPage({ onGoogleLogin, onGuestLogin, isSigningIn, isSigningInGoogle, authError }) {
+export default function LoginPage({
+  onGoogleLogin,
+  onGuestLogin,
+  isSigningIn,
+  isSigningInGoogle,
+  authError,
+  accountDeleted,
+}) {
   const isLoading = isSigningIn || isSigningInGoogle;
 
   return (
@@ -17,20 +24,37 @@ export default function LoginPage({ onGoogleLogin, onGuestLogin, isSigningIn, is
 
         {/* Login Form */}
         <div className="px-6 py-8 sm:px-8">
-          <div className="text-center">
-            <h2 className="text-xl font-bold text-brand-dark">Selamat Datang!</h2>
+          {accountDeleted && (
+            <div
+              role="status"
+              className="mb-5 flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-left text-sm text-green-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="mt-0.5 h-5 w-5 shrink-0"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5 9.5 17 19 7.5" />
+              </svg>
 
-            <p className="mt-2 text-sm leading-relaxed text-brand-muted">
-              Mulai perjalanan mengelola keuanganmu dengan lebih teratur.
-            </p>
-          </div>
+              <div>
+                <p className="font-semibold">Akun berhasil dihapus</p>
+                <p className="mt-1 text-xs leading-relaxed text-green-600">
+                  Akun dan seluruh data terkait berhasil dihapus secara permanen.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="mt-7 space-y-3">
             <button
               type="button"
               onClick={onGoogleLogin}
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-brand-dark transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-brand-dark transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
               {isSigningInGoogle ? (
                 "Menghubungkan ke Google..."
@@ -63,7 +87,7 @@ export default function LoginPage({ onGoogleLogin, onGuestLogin, isSigningIn, is
               type="button"
               onClick={onGuestLogin}
               disabled={isLoading}
-              className="w-full rounded-xl bg-brand-forest px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-xl bg-brand-forest px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
               {isSigningIn ? "Membuat akun..." : "Mulai sebagai Guest"}
             </button>

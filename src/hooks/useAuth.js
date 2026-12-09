@@ -50,27 +50,31 @@ export default function useAuth() {
   const [isSigningInGoogle, setIsSigningInGoogle] = useState(false);
   const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [authError, setAuthError] = useState("");
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [authError, setAuthError] = useState(() => {
+    const callbackError = getOAuthCallbackError();
+
+    if (!callbackError) return "";
+
+    if (
+      callbackError.code === "identity_already_exists" ||
+      callbackError.message.toLowerCase().includes("identity is already linked")
+    ) {
+      return "Akun Google ini sudah terdaftar pada akun lain. Akun Guest kamu tetap aman dan masih bisa digunakan.";
+    }
+
+    return callbackError.message || "Gagal menghubungkan akun Google.";
+  });
+
+  const [accountDeleted, setAccountDeleted] = useState(false);
 
   // Memeriksa session dan mendengarkan perubahan autentikasi
   useEffect(() => {
     let isMounted = true;
 
     // Periksa error callback sebelum mengambil session
+    // Memeriksa apakah terdapat error callback OAuth
     const callbackError = getOAuthCallbackError();
-
-    if (callbackError) {
-      if (
-        callbackError.code === "identity_already_exists" ||
-        callbackError.message.toLowerCase().includes("identity is already linked")
-      ) {
-        setAuthError(
-          "Akun Google ini sudah terdaftar pada akun lain. Akun Guest kamu tetap aman dan masih bisa digunakan.",
-        );
-      } else {
-        setAuthError(callbackError.message || "Gagal menghubungkan akun Google.");
-      }
-    }
 
     const {
       data: { subscription },
@@ -261,6 +265,73 @@ export default function useAuth() {
     }
   }
 
+  // Menghapus akun beserta seluruh data pengguna
+  // Menghapus akun beserta seluruh data pengguna
+
+  // Menghapus akun beserta seluruh data pengguna
+  async function deleteAccount() {
+    setIsDeletingAccount(true);
+    setAuthError("");
+    setAccountDeleted(false);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-account");
+
+      if (error) {
+        let errorMessage = error.message || "Gagal menghapus akun.";
+
+        // Membaca pesan error dari response Edge Function
+        if (error.context && typeof error.context.clone === "function") {
+          try {
+            const responseData = await error.context.clone().json();
+
+            errorMessage = responseData?.error || responseData?.message || errorMessage;
+          } catch {
+            // Gunakan pesan error bawaan jika response bukan JSON
+          }
+        }
+
+        throw new Error(errorMessage);
+      }
+
+      if (!data?.success) {
+        throw new Error(data?.error || "Gagal menghapus akun.");
+      }
+
+      // Hapus session lokal karena akun Auth sudah dihapus
+      try {
+        const { error: signOutError } = await supabase.auth.signOut({
+          scope: "local",
+        });
+
+        if (signOutError) {
+          console.error("Gagal membersihkan session lokal:", signOutError);
+        }
+      } catch (signOutError) {
+        console.error("Gagal membersihkan session lokal:", signOutError);
+      } finally {
+        setSession(null);
+        setAccountDeleted(true);
+      }
+
+      return {
+        data,
+        error: null,
+      };
+    } catch (error) {
+      const errorMessage = error.message || "Gagal menghapus akun.";
+
+      setAuthError(errorMessage);
+
+      return {
+        data: null,
+        error: new Error(errorMessage),
+      };
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  }
+
   const user = session?.user ?? null;
 
   const isAnonymous = user?.is_anonymous === true;
@@ -282,11 +353,14 @@ export default function useAuth() {
     isSigningInGoogle,
     isLinkingGoogle,
     isSigningOut,
+    isDeletingAccount,
+    accountDeleted,
     authError,
     signInAsGuest,
     signInWithGoogle,
     linkGoogleIdentity,
     signOut,
+    deleteAccount,
     clearAuthError: () => setAuthError(""),
   };
 }

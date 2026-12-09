@@ -44,6 +44,7 @@ export default function Navbar({
   onMarkAllNotificationsAsRead,
 }) {
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [failedProfilePhoto, setFailedProfilePhoto] = useState("");
 
   const userName = profile?.name?.trim() || "Teman";
   const profileInitial = userName.charAt(0).toUpperCase();
@@ -239,8 +240,14 @@ export default function Navbar({
               aria-label={`Buka profil ${userName}`}
               className="flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-orange-200 text-xs font-bold text-orange-900 transition-opacity hover:opacity-80 md:hidden"
             >
-              {profile?.photo ? (
-                <img src={profile.photo} alt="" aria-hidden="true" className="h-full w-full object-cover" />
+              {profile?.photo && failedProfilePhoto !== profile.photo ? (
+                <img
+                  src={profile.photo}
+                  alt=""
+                  aria-hidden="true"
+                  onError={() => setFailedProfilePhoto(profile.photo)}
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 profileInitial
               )}

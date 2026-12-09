@@ -14,6 +14,7 @@ import {
   LogOut,
   LogIn,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { getFinancialPeriod } from "../utils/transactionMetrics";
 
@@ -76,6 +77,8 @@ export default function ProfilePage({
   onLinkGoogle,
   isLinkingGoogle = false,
   authError = "",
+  onDeleteAccount,
+  isDeletingAccount = false,
 }) {
   const [userName, setUserName] = useState(() => profile?.name ?? "");
   const [photoError, setPhotoError] = useState("");
@@ -92,6 +95,7 @@ export default function ProfilePage({
   const fileInputRef = useRef(null);
 
   const profilePhoto = profile?.photo ?? null;
+  const [failedProfilePhoto, setFailedProfilePhoto] = useState("");
   const isPhotoProcessing = isUploadingPhoto || isRemovingPhoto;
 
   const periodStartDay = Number(financialSettings?.periodStartDay) || 27;
@@ -99,6 +103,10 @@ export default function ProfilePage({
 
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   const [googleLinkError, setGoogleLinkError] = useState("");
 
@@ -315,6 +323,39 @@ export default function ProfilePage({
     }
   }
 
+  function handleOpenDeleteModal() {
+    setDeleteConfirmation("");
+    setDeleteError("");
+    setIsDeleteModalOpen(true);
+  }
+
+  function handleCloseDeleteModal() {
+    if (isDeletingAccount) return;
+
+    setIsDeleteModalOpen(false);
+    setDeleteConfirmation("");
+    setDeleteError("");
+  }
+
+  async function handleConfirmDeleteAccount() {
+    if (deleteConfirmation.trim() !== "HAPUS AKUN" || isDeletingAccount) return;
+
+    setDeleteError("");
+
+    try {
+      const result = await onDeleteAccount();
+
+      if (result?.error) {
+        throw result.error;
+      }
+
+      setIsDeleteModalOpen(false);
+      setDeleteConfirmation("");
+    } catch (error) {
+      setDeleteError(error.message || "Gagal menghapus akun.");
+    }
+  }
+
   const profileInitial = userName.trim().charAt(0).toUpperCase() || "T";
 
   return (
@@ -340,10 +381,11 @@ export default function ProfilePage({
         <form onSubmit={handleSaveProfile} className="p-5 sm:p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative h-20 w-20 shrink-0">
-              {profilePhoto ? (
+              {profilePhoto && failedProfilePhoto !== profilePhoto ? (
                 <img
                   src={profilePhoto}
                   alt="Foto profil"
+                  onError={() => setFailedProfilePhoto(profilePhoto)}
                   className="h-20 w-20 rounded-full border border-gray-200 object-cover"
                 />
               ) : (
@@ -685,6 +727,37 @@ export default function ProfilePage({
         </button>
       </section>
 
+      {/* Hapus Akun */}
+      <section className="mt-5 rounded-3xl border border-red-200 bg-brand-surface p-5 shadow-xs sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-100 text-red-700">
+            <Trash2 className="h-5 w-5" aria-hidden="true" />
+          </span>
+
+          <div>
+            <h2 className="font-bold text-brand-dark">Hapus akun</h2>
+            <p className="mt-0.5 text-xs text-brand-muted">Hapus akun UangJajan beserta seluruh data yang tersimpan.</p>
+          </div>
+        </div>
+
+        <div className="mt-5 rounded-2xl bg-red-50 p-4">
+          <p className="text-sm font-semibold text-red-800">Perhatian!</p>
+          <p className="mt-1 text-xs leading-relaxed text-red-700">
+            Akun, profil, foto profil, pengaturan keuangan, seluruh transaksi, dan target tabungan akan dihapus secara
+            permanen. Tindakan ini tidak dapat dibatalkan.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenDeleteModal}
+          className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700"
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          Hapus akun secara permanen
+        </button>
+      </section>
+
       {/* Logout */}
       <section className="mt-5 rounded-3xl border border-red-100 bg-brand-surface p-5 shadow-xs sm:p-6">
         <div className="flex items-center gap-3">
@@ -879,6 +952,111 @@ export default function ProfilePage({
                   <>
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     Ya, Logout
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Hapus Akun */}
+      {isDeleteModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) handleCloseDeleteModal();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            className="w-full max-w-md rounded-3xl bg-brand-surface p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-700">
+                <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+              </span>
+
+              <button
+                type="button"
+                onClick={handleCloseDeleteModal}
+                disabled={isDeletingAccount}
+                aria-label="Tutup modal"
+                className="rounded-lg p-2 text-brand-muted transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <h2 id="delete-modal-title" className="mt-4 text-xl font-bold text-brand-dark">
+              Hapus akun secara permanen?
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-brand-muted">
+              Kamu akan kehilangan akses ke akun UangJajan. Seluruh data profil, foto, transaksi, target tabungan, dan
+              pengaturan keuangan akan dihapus secara permanen.
+            </p>
+
+            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
+              <p className="text-xs font-semibold text-red-800">Data yang sudah dihapus tidak dapat dikembalikan.</p>
+              <p className="mt-1 text-xs leading-relaxed text-red-700">
+                Pastikan kamu benar-benar ingin menghapus akun ini sebelum melanjutkan.
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <label htmlFor="delete-confirmation" className="block text-sm font-semibold text-brand-dark">
+                Ketik HAPUS AKUN untuk melanjutkan
+              </label>
+
+              <input
+                id="delete-confirmation"
+                type="text"
+                value={deleteConfirmation}
+                onChange={(event) => {
+                  setDeleteConfirmation(event.target.value);
+                  setDeleteError("");
+                }}
+                disabled={isDeletingAccount}
+                placeholder="Ketik HAPUS AKUN"
+                autoComplete="off"
+                className="mt-2 w-full rounded-xl border border-gray-200 bg-brand-surface px-4 py-3 text-sm text-brand-dark outline-none transition-colors placeholder:text-brand-muted/70 focus:border-red-400 disabled:opacity-60"
+              />
+            </div>
+
+            {deleteError && (
+              <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={handleCloseDeleteModal}
+                disabled={isDeletingAccount}
+                className="cursor-pointer rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-brand-dark transition-colors hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmDeleteAccount}
+                disabled={deleteConfirmation.trim() !== "HAPUS AKUN" || isDeletingAccount}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isDeletingAccount ? (
+                  <>
+                    <RefreshCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Menghapus akun...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    Ya, hapus akun
                   </>
                 )}
               </button>
