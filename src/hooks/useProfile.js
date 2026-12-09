@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 
-const PROFILE_STORAGE_KEY = "uangjajan_profile_v1";
+import { getGooglePhoto, getProfilePhoto } from "../utils/profile/profileUtils";
+
+import { migrateLegacyProfile } from "../utils/profile/legacyProfileMigration";
 
 export default function useProfile(user) {
   const userId = user?.id;
@@ -13,124 +15,7 @@ export default function useProfile(user) {
 
   const requestIdRef = useRef(0);
 
-  const googlePhoto = user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null;
-
-  const getGooglePhoto = useCallback(() => {
-    return googlePhoto;
-  }, [googlePhoto]);
-
-  // Migrasi profil lama dari localStorage ke Supabase
-  const migrateLegacyProfile = useCallback(
-    async (databaseProfile) => {
-      const savedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
-
-      if (!savedProfile) {
-        return { data: databaseProfile, error: null };
-      }
-
-      let legacyProfile;
-
-      try {
-        legacyProfile = JSON.parse(savedProfile);
-      } catch {
-        return {
-          data: databaseProfile,
-          error: new Error("Data profil lama tidak dapat dibaca."),
-        };
-      }
-
-      // Jangan menimpa profil yang sudah pernah diatur di Supabase
-      if (databaseProfile.display_name !== "Pengguna" || databaseProfile.avatar_path) {
-        return { data: databaseProfile, error: null };
-      }
-
-      const displayName = legacyProfile.name?.trim() || "Pengguna";
-
-      // Upload foto lama jika berupa Base64
-      if (legacyProfile.photo?.startsWith("data:")) {
-        let filePath;
-
-        try {
-          const response = await fetch(legacyProfile.photo);
-          const imageBlob = await response.blob();
-
-          const fileExtension = imageBlob.type.split("/")[1] || "jpg";
-          filePath = `${userId}/avatar-${crypto.randomUUID()}.${fileExtension}`;
-
-          const { error: uploadError } = await supabase.storage.from("avatars").upload(filePath, imageBlob, {
-            contentType: imageBlob.type,
-            upsert: false,
-          });
-
-          if (uploadError) {
-            return { data: databaseProfile, error: uploadError };
-          }
-        } catch (error) {
-          return {
-            data: databaseProfile,
-            error: new Error(error.message || "Gagal memindahkan foto profil lama."),
-          };
-        }
-
-        const { data, error } = await supabase
-          .from("profiles")
-          .update({
-            display_name: displayName,
-            avatar_path: filePath,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("user_id", userId)
-          .select("display_name, avatar_path")
-          .single();
-
-        if (error) {
-          await supabase.storage.from("avatars").remove([filePath]);
-
-          return { data: databaseProfile, error };
-        }
-
-        localStorage.removeItem(PROFILE_STORAGE_KEY);
-
-        return { data, error: null };
-      }
-
-      // Jika tidak ada foto Base64, cukup migrasikan nama
-      const { data, error } = await supabase
-        .from("profiles")
-        .update({
-          display_name: displayName,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("user_id", userId)
-        .select("display_name, avatar_path")
-        .single();
-
-      if (error) {
-        return { data: databaseProfile, error };
-      }
-
-      localStorage.removeItem(PROFILE_STORAGE_KEY);
-
-      return { data, error: null };
-    },
-    [userId],
-  );
-
-  // Mengambil URL foto profil
-  const getProfilePhoto = useCallback(
-    async (avatarPath) => {
-      if (avatarPath) {
-        const { data, error } = await supabase.storage.from("avatars").createSignedUrl(avatarPath, 3600);
-
-        if (!error) {
-          return data.signedUrl;
-        }
-      }
-
-      return getGooglePhoto();
-    },
-    [getGooglePhoto],
-  );
+  const googlePhoto = getGooglePhoto(user);
 
   // Mengambil profil dari Supabase
   const fetchProfile = useCallback(async () => {
@@ -165,7 +50,7 @@ export default function useProfile(user) {
     }
 
     // Migrasikan profil lama jika memenuhi syarat
-    const migrationResult = await migrateLegacyProfile(data);
+    const migrationResult = await migrateLegacyProfile(data, userId);
 
     if (requestId !== requestIdRef.current) {
       return { error: null };
@@ -179,7 +64,7 @@ export default function useProfile(user) {
     }
 
     const currentProfile = migrationResult.data;
-    const photo = await getProfilePhoto(currentProfile.avatar_path);
+    const photo = await getProfilePhoto(currentProfile.avatar_path, googlePhoto);
 
     if (requestId !== requestIdRef.current) {
       return { error: null };
@@ -194,7 +79,7 @@ export default function useProfile(user) {
     setIsLoading(false);
 
     return { error: null };
-  }, [userId, migrateLegacyProfile, getProfilePhoto]);
+  }, [userId, googlePhoto]);
 
   useEffect(() => {
     let isActive = true;
@@ -238,7 +123,7 @@ export default function useProfile(user) {
         return { error };
       }
 
-      const photo = await getProfilePhoto(data.avatar_path);
+      const photo = await getProfilePhoto(data.avatar_path, googlePhoto);
 
       setProfile({
         name: data.display_name,
@@ -248,7 +133,7 @@ export default function useProfile(user) {
 
       return { error: null };
     },
-    [userId, getProfilePhoto],
+    [userId, googlePhoto],
   );
 
   // Mengunggah foto profil baru
@@ -259,7 +144,9 @@ export default function useProfile(user) {
       }
 
       if (isAnonymous) {
-        return { error: new Error("Hubungkan akun Google terlebih dahulu untuk mengganti foto profil.") };
+        return {
+          error: new Error("Hubungkan akun Google terlebih dahulu untuk mengganti foto profil."),
+        };
       }
 
       if (!compressedImage?.startsWith("data:image/")) {
@@ -315,7 +202,7 @@ export default function useProfile(user) {
           return { error };
         }
 
-        const photo = await getProfilePhoto(data.avatar_path);
+        const photo = await getProfilePhoto(data.avatar_path, googlePhoto);
 
         setProfile({
           name: data.display_name || "Pengguna",
@@ -341,7 +228,7 @@ export default function useProfile(user) {
         };
       }
     },
-    [userId, isAnonymous, profile, getProfilePhoto],
+    [userId, isAnonymous, profile, googlePhoto],
   );
 
   // Menghapus foto profil
@@ -351,7 +238,9 @@ export default function useProfile(user) {
     }
 
     if (isAnonymous) {
-      return { error: new Error("Hubungkan akun Google terlebih dahulu untuk menghapus foto profil.") };
+      return {
+        error: new Error("Hubungkan akun Google terlebih dahulu untuk menghapus foto profil."),
+      };
     }
 
     const oldAvatarPath = profile?.avatarPath;
@@ -359,7 +248,7 @@ export default function useProfile(user) {
     if (!oldAvatarPath) {
       setProfile((currentProfile) => ({
         ...currentProfile,
-        photo: getGooglePhoto(),
+        photo: googlePhoto,
         avatarPath: null,
       }));
 
@@ -382,7 +271,7 @@ export default function useProfile(user) {
 
     setProfile({
       name: data.display_name || "Pengguna",
-      photo: getGooglePhoto(),
+      photo: googlePhoto,
       avatarPath: null,
     });
 
@@ -393,7 +282,8 @@ export default function useProfile(user) {
       error: null,
       cleanupError: removeError || null,
     };
-  }, [userId, isAnonymous, profile, getGooglePhoto]);
+  }, [userId, isAnonymous, profile, googlePhoto]);
+
   return {
     profile,
     isLoading,

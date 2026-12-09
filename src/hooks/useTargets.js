@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+
 import { mapTargetFromSupabase, mapTargetToSupabase } from "../utils/supabaseMappers";
 
 export default function useTargets(userId, transactions = []) {
@@ -8,84 +9,69 @@ export default function useTargets(userId, transactions = []) {
   const [error, setError] = useState("");
 
   const requestIdRef = useRef(0);
+  const userIdRef = useRef(userId);
 
-  // Refresh target secara manual
+  // Mengambil target dari Supabase
   const refreshTargets = useCallback(async () => {
     const requestId = ++requestIdRef.current;
-
-    setIsLoading(true);
-    setError("");
 
     if (!userId) {
       setRawTargets([]);
       setIsLoading(false);
+      setError("");
+
       return { error: null };
     }
 
-    const { data, error } = await supabase
-      .from("targets")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: true });
+    setIsLoading(true);
+    setError("");
 
-    if (requestId !== requestIdRef.current) {
-      return { error: null };
-    }
-
-    if (error) {
-      setError(error.message);
-      setRawTargets([]);
-    } else {
-      setRawTargets(data);
-    }
-
-    setIsLoading(false);
-
-    return { error: error || null };
-  }, [userId]);
-
-  // Fetch awal dan ketika user berubah
-  useEffect(() => {
-    let isMounted = true;
-    const requestId = ++requestIdRef.current;
-
-    async function fetchInitialTargets() {
-      if (!userId) {
-        await Promise.resolve();
-
-        if (!isMounted) return;
-
-        setRawTargets([]);
-        setIsLoading(false);
-        return;
-      }
-
+    try {
       const { data, error } = await supabase
         .from("targets")
         .select("*")
         .eq("user_id", userId)
         .order("created_at", { ascending: true });
 
-      if (!isMounted || requestId !== requestIdRef.current) return;
+      if (error) throw error;
 
-      if (error) {
-        setError(error.message);
-        setRawTargets([]);
-      } else {
-        setError("");
-        setRawTargets(data);
+      // Abaikan respons jika request sudah tidak relevan.
+      if (requestId !== requestIdRef.current || userIdRef.current !== userId) {
+        return { error: null };
       }
 
-      setIsLoading(false);
-    }
+      setRawTargets(data);
 
-    fetchInitialTargets();
+      return { error: null };
+    } catch (error) {
+      console.error("Gagal mengambil target:", error);
+
+      if (requestId === requestIdRef.current && userIdRef.current === userId) {
+        setError(error.message);
+        setRawTargets([]);
+      }
+
+      return { error };
+    } finally {
+      if (requestId === requestIdRef.current && userIdRef.current === userId) {
+        setIsLoading(false);
+      }
+    }
+  }, [userId]);
+
+  // Mengambil target saat pertama kali dimuat dan ketika user berubah
+  useEffect(() => {
+    userIdRef.current = userId;
+
+    Promise.resolve().then(() => {
+      refreshTargets();
+    });
 
     return () => {
-      isMounted = false;
+      // Membatalkan validitas request ketika user berubah atau hook dilepas.
       requestIdRef.current += 1;
     };
-  }, [userId]);
+  }, [userId, refreshTargets]);
 
   // Menghitung progres target berdasarkan transaksi tabungan
   const targets = useMemo(
@@ -99,7 +85,9 @@ export default function useTargets(userId, transactions = []) {
       return { error: new Error("User atau data target tidak ditemukan.") };
     }
 
-    setError("");
+    if (userIdRef.current === userId) {
+      setError("");
+    }
 
     const { data, error } = await supabase
       .from("targets")
@@ -108,11 +96,16 @@ export default function useTargets(userId, transactions = []) {
       .single();
 
     if (error) {
-      setError(error.message);
+      if (userIdRef.current === userId) {
+        setError(error.message);
+      }
+
       return { error };
     }
 
-    setRawTargets((prev) => [...prev, data]);
+    if (userIdRef.current === userId) {
+      setRawTargets((prev) => [...prev, data]);
+    }
 
     return {
       data: mapTargetFromSupabase(data, transactions),
@@ -126,7 +119,9 @@ export default function useTargets(userId, transactions = []) {
       return { error: new Error("Data target tidak valid.") };
     }
 
-    setError("");
+    if (userIdRef.current === userId) {
+      setError("");
+    }
 
     const { data, error } = await supabase
       .from("targets")
@@ -137,11 +132,16 @@ export default function useTargets(userId, transactions = []) {
       .single();
 
     if (error) {
-      setError(error.message);
+      if (userIdRef.current === userId) {
+        setError(error.message);
+      }
+
       return { error };
     }
 
-    setRawTargets((prev) => prev.map((item) => (item.id === data.id ? data : item)));
+    if (userIdRef.current === userId) {
+      setRawTargets((prev) => prev.map((item) => (item.id === data.id ? data : item)));
+    }
 
     return {
       data: mapTargetFromSupabase(data, transactions),
@@ -155,16 +155,23 @@ export default function useTargets(userId, transactions = []) {
       return { error: new Error("ID target tidak valid.") };
     }
 
-    setError("");
+    if (userIdRef.current === userId) {
+      setError("");
+    }
 
     const { error } = await supabase.from("targets").delete().eq("id", targetId).eq("user_id", userId);
 
     if (error) {
-      setError(error.message);
+      if (userIdRef.current === userId) {
+        setError(error.message);
+      }
+
       return { error };
     }
 
-    setRawTargets((prev) => prev.filter((item) => item.id !== targetId));
+    if (userIdRef.current === userId) {
+      setRawTargets((prev) => prev.filter((item) => item.id !== targetId));
+    }
 
     return { error: null };
   }

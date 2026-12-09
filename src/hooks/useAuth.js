@@ -1,47 +1,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 
-// Membaca error OAuth dari URL callback Supabase
-function getOAuthCallbackError() {
-  const searchParams = new URLSearchParams(window.location.search);
-  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-
-  const errorCode = hashParams.get("error_code") || searchParams.get("error_code");
-
-  const errorDescription = hashParams.get("error_description") || searchParams.get("error_description");
-
-  const error = hashParams.get("error") || searchParams.get("error");
-
-  if (!errorCode && !errorDescription && !error) {
-    return null;
-  }
-
-  return {
-    code: errorCode,
-    message: errorDescription || error || "",
-  };
-}
-
-// Membersihkan parameter error callback tanpa menghapus parameter lain
-function cleanOAuthCallbackError() {
-  const url = new URL(window.location.href);
-
-  ["error", "error_code", "error_description", "error_uri"].forEach((key) => {
-    url.searchParams.delete(key);
-  });
-
-  const hashParams = new URLSearchParams(url.hash.replace(/^#/, ""));
-
-  ["error", "error_code", "error_description", "error_uri"].forEach((key) => {
-    hashParams.delete(key);
-  });
-
-  const remainingHash = hashParams.toString();
-
-  url.hash = remainingHash ? `#${remainingHash}` : "";
-
-  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-}
+import {
+  getOAuthCallbackError,
+  getOAuthCallbackErrorMessage,
+  cleanOAuthCallbackError,
+} from "../utils/auth/oauthCallbackUtils";
 
 export default function useAuth() {
   const [session, setSession] = useState(null);
@@ -51,19 +15,9 @@ export default function useAuth() {
   const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
   const [authError, setAuthError] = useState(() => {
-    const callbackError = getOAuthCallbackError();
-
-    if (!callbackError) return "";
-
-    if (
-      callbackError.code === "identity_already_exists" ||
-      callbackError.message.toLowerCase().includes("identity is already linked")
-    ) {
-      return "Akun Google ini sudah terdaftar pada akun lain. Akun Guest kamu tetap aman dan masih bisa digunakan.";
-    }
-
-    return callbackError.message || "Gagal menghubungkan akun Google.";
+    return getOAuthCallbackErrorMessage(getOAuthCallbackError());
   });
 
   const [accountDeleted, setAccountDeleted] = useState(false);
@@ -72,8 +26,6 @@ export default function useAuth() {
   useEffect(() => {
     let isMounted = true;
 
-    // Periksa error callback sebelum mengambil session
-    // Memeriksa apakah terdapat error callback OAuth
     const callbackError = getOAuthCallbackError();
 
     const {
@@ -264,9 +216,6 @@ export default function useAuth() {
       setIsSigningOut(false);
     }
   }
-
-  // Menghapus akun beserta seluruh data pengguna
-  // Menghapus akun beserta seluruh data pengguna
 
   // Menghapus akun beserta seluruh data pengguna
   async function deleteAccount() {

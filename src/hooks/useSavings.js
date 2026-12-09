@@ -1,5 +1,6 @@
 import { supabase } from "../lib/supabaseClient";
 
+// Mengambil tanggal hari ini dalam format YYYY-MM-DD
 function getTodayIsoDate() {
   const now = new Date();
   const year = now.getFullYear();
@@ -19,6 +20,20 @@ export default function useSavings({
   refreshTransactions,
   refreshTargets,
 }) {
+  // Memperbarui transaksi dan target sekaligus
+  async function refreshTransactionsAndTargets() {
+    const results = await Promise.all([refreshTransactions(), refreshTargets()]);
+
+    return results.find((result) => result?.error)?.error || null;
+  }
+
+  // Memperbarui transaksi saja
+  async function refreshTransactionsOnly() {
+    const result = await refreshTransactions();
+
+    return result?.error || null;
+  }
+
   // Membuat target beserta tabungan awal
   async function createTargetWithInitialSaving(newTarget) {
     if (!userId || !newTarget) {
@@ -40,14 +55,12 @@ export default function useSavings({
       return { error };
     }
 
-    const refreshResults = await Promise.all([refreshTransactions(), refreshTargets()]);
-
-    const refreshError = refreshResults.find((result) => result?.error)?.error;
+    const refreshError = await refreshTransactionsAndTargets();
 
     return {
       data,
       error: null,
-      refreshError: refreshError || null,
+      refreshError,
     };
   }
 
@@ -79,12 +92,12 @@ export default function useSavings({
       return { error };
     }
 
-    const refreshResult = await refreshTransactions();
+    const refreshError = await refreshTransactionsOnly();
 
     return {
       data,
       error: null,
-      refreshError: refreshResult?.error || null,
+      refreshError,
     };
   }
 
@@ -108,14 +121,12 @@ export default function useSavings({
       return { error };
     }
 
-    const refreshResults = await Promise.all([refreshTransactions(), refreshTargets()]);
-
-    const refreshError = refreshResults.find((result) => result?.error)?.error;
+    const refreshError = await refreshTransactionsAndTargets();
 
     return {
       data,
       error: null,
-      refreshError: refreshError || null,
+      refreshError,
     };
   }
 
@@ -149,12 +160,12 @@ export default function useSavings({
       return { error };
     }
 
-    const refreshResult = await refreshTransactions();
+    const refreshError = await refreshTransactionsOnly();
 
     return {
       data,
       error: null,
-      refreshError: refreshResult?.error || null,
+      refreshError,
     };
   }
 
@@ -179,11 +190,11 @@ export default function useSavings({
       return result;
     }
 
-    const refreshResult = await refreshTransactions();
+    const refreshError = await refreshTransactionsOnly();
 
     return {
       error: null,
-      refreshError: refreshResult?.error || null,
+      refreshError,
     };
   }
 

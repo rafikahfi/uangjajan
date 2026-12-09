@@ -1,19 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 
-const DEFAULT_FINANCIAL_SETTINGS = {
-  periodStartDay: 27,
-  openingBalance: 0,
-  reminderStartDate: null,
-};
-
-function mapFinancialSettings(row) {
-  return {
-    periodStartDay: Number(row.period_start_day) || 27,
-    openingBalance: Number(row.opening_balance) || 0,
-    reminderStartDate: row.reminder_start_date || null,
-  };
-}
+import { DEFAULT_FINANCIAL_SETTINGS, mapFinancialSettings } from "../utils/financialSettings/financialSettingsUtils";
 
 export default function useFinancialSettings(user) {
   const userId = user?.id;
@@ -23,8 +11,12 @@ export default function useFinancialSettings(user) {
   const [settingsError, setSettingsError] = useState(null);
 
   const requestIdRef = useRef(0);
+  const userIdRef = useRef(userId);
 
+  // Mengambil pengaturan keuangan dari Supabase
   const refreshFinancialSettings = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+
     if (!userId) {
       setFinancialSettings(DEFAULT_FINANCIAL_SETTINGS);
       setIsLoading(false);
@@ -32,8 +24,6 @@ export default function useFinancialSettings(user) {
 
       return { error: null };
     }
-
-    const requestId = ++requestIdRef.current;
 
     setIsLoading(true);
     setSettingsError(null);
@@ -77,7 +67,8 @@ export default function useFinancialSettings(user) {
         }
       }
 
-      if (requestId === requestIdRef.current) {
+      // Abaikan respons jika request sudah tidak relevan.
+      if (requestId === requestIdRef.current && userIdRef.current === userId) {
         setFinancialSettings(mapFinancialSettings(data));
       }
 
@@ -85,18 +76,19 @@ export default function useFinancialSettings(user) {
     } catch (error) {
       console.error("Gagal mengambil pengaturan keuangan:", error);
 
-      if (requestId === requestIdRef.current) {
+      if (requestId === requestIdRef.current && userIdRef.current === userId) {
         setSettingsError(error.message || "Gagal mengambil pengaturan.");
       }
 
       return { error };
     } finally {
-      if (requestId === requestIdRef.current) {
+      if (requestId === requestIdRef.current && userIdRef.current === userId) {
         setIsLoading(false);
       }
     }
   }, [userId]);
 
+  // Memperbarui tanggal awal periode keuangan
   const updateFinancialSettings = useCallback(
     async (updatedSettings) => {
       if (!userId) {
@@ -123,14 +115,18 @@ export default function useFinancialSettings(user) {
 
         if (error) throw error;
 
-        setFinancialSettings(mapFinancialSettings(data));
-        setSettingsError(null);
+        if (userIdRef.current === userId) {
+          setFinancialSettings(mapFinancialSettings(data));
+          setSettingsError(null);
+        }
 
         return { error: null };
       } catch (error) {
         console.error("Gagal memperbarui pengaturan keuangan:", error);
 
-        setSettingsError(error.message || "Gagal memperbarui pengaturan.");
+        if (userIdRef.current === userId) {
+          setSettingsError(error.message || "Gagal memperbarui pengaturan.");
+        }
 
         return { error };
       }
@@ -138,6 +134,7 @@ export default function useFinancialSettings(user) {
     [userId],
   );
 
+  // Memperbarui tanggal mulai pengingat
   const updateReminderStartDate = useCallback(
     async (date) => {
       if (!userId) {
@@ -156,14 +153,18 @@ export default function useFinancialSettings(user) {
 
         if (error) throw error;
 
-        setFinancialSettings(mapFinancialSettings(data));
-        setSettingsError(null);
+        if (userIdRef.current === userId) {
+          setFinancialSettings(mapFinancialSettings(data));
+          setSettingsError(null);
+        }
 
         return { error: null };
       } catch (error) {
         console.error("Gagal memperbarui tanggal pengingat:", error);
 
-        setSettingsError(error.message || "Gagal memperbarui tanggal pengingat.");
+        if (userIdRef.current === userId) {
+          setSettingsError(error.message || "Gagal memperbarui tanggal pengingat.");
+        }
 
         return { error };
       }
@@ -172,18 +173,19 @@ export default function useFinancialSettings(user) {
   );
 
   useEffect(() => {
-    let isActive = true;
+    // Perbarui identitas user setelah render.
+    userIdRef.current = userId;
 
+    // Jalankan pengambilan data setelah effect selesai.
     Promise.resolve().then(() => {
-      if (isActive) {
-        refreshFinancialSettings();
-      }
+      refreshFinancialSettings();
     });
 
     return () => {
-      isActive = false;
+      // Membatalkan validitas request ketika user berubah atau hook dilepas.
+      requestIdRef.current += 1;
     };
-  }, [refreshFinancialSettings]);
+  }, [userId, refreshFinancialSettings]);
 
   return {
     financialSettings,

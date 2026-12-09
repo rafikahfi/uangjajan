@@ -8,59 +8,24 @@ export default function useTransactions(userId) {
   const [error, setError] = useState("");
 
   const requestIdRef = useRef(0);
+  const userIdRef = useRef(userId);
 
-  // Refresh transaksi secara manual
+  // Mengambil transaksi dari Supabase
   const refreshTransactions = useCallback(async () => {
     const requestId = ++requestIdRef.current;
-
-    setIsLoading(true);
-    setError("");
 
     if (!userId) {
       setTransactions([]);
       setIsLoading(false);
+      setError("");
+
       return { error: null };
     }
 
-    const { data, error } = await supabase
-      .from("transactions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("date", { ascending: false })
-      .order("created_at", { ascending: false });
+    setIsLoading(true);
+    setError("");
 
-    if (requestId !== requestIdRef.current) {
-      return { error: null };
-    }
-
-    if (error) {
-      setError(error.message);
-      setTransactions([]);
-    } else {
-      setTransactions(data.map(mapTransactionFromSupabase));
-    }
-
-    setIsLoading(false);
-
-    return { error: error || null };
-  }, [userId]);
-
-  // Fetch awal dan ketika user berubah
-  useEffect(() => {
-    let isMounted = true;
-    const requestId = ++requestIdRef.current;
-
-    async function fetchInitialTransactions() {
-      if (!userId) {
-        await Promise.resolve();
-
-        if (!isMounted) return;
-
-        setTransactions([]);
-        setIsLoading(false);
-        return;
-      }
-
+    try {
       const { data, error } = await supabase
         .from("transactions")
         .select("*")
@@ -68,26 +33,45 @@ export default function useTransactions(userId) {
         .order("date", { ascending: false })
         .order("created_at", { ascending: false });
 
-      if (!isMounted || requestId !== requestIdRef.current) return;
+      if (error) throw error;
 
-      if (error) {
-        setError(error.message);
-        setTransactions([]);
-      } else {
-        setError("");
-        setTransactions(data.map(mapTransactionFromSupabase));
+      // Abaikan respons jika request sudah tidak relevan.
+      if (requestId !== requestIdRef.current || userIdRef.current !== userId) {
+        return { error: null };
       }
 
-      setIsLoading(false);
-    }
+      setTransactions(data.map(mapTransactionFromSupabase));
 
-    fetchInitialTransactions();
+      return { error: null };
+    } catch (error) {
+      console.error("Gagal mengambil transaksi:", error);
+
+      if (requestId === requestIdRef.current && userIdRef.current === userId) {
+        setError(error.message);
+        setTransactions([]);
+      }
+
+      return { error };
+    } finally {
+      if (requestId === requestIdRef.current && userIdRef.current === userId) {
+        setIsLoading(false);
+      }
+    }
+  }, [userId]);
+
+  // Mengambil transaksi saat pertama kali dimuat dan ketika user berubah
+  useEffect(() => {
+    userIdRef.current = userId;
+
+    Promise.resolve().then(() => {
+      refreshTransactions();
+    });
 
     return () => {
-      isMounted = false;
+      // Membatalkan validitas request ketika user berubah atau hook dilepas.
       requestIdRef.current += 1;
     };
-  }, [userId]);
+  }, [userId, refreshTransactions]);
 
   // Menambahkan transaksi
   async function addTransaction(newTransaction) {
@@ -108,13 +92,18 @@ export default function useTransactions(userId) {
       .single();
 
     if (error) {
-      setError(error.message);
+      if (userIdRef.current === userId) {
+        setError(error.message);
+      }
+
       return { error };
     }
 
     const mappedTransaction = mapTransactionFromSupabase(data);
 
-    setTransactions((prev) => [mappedTransaction, ...prev]);
+    if (userIdRef.current === userId) {
+      setTransactions((prev) => [mappedTransaction, ...prev]);
+    }
 
     return { data: mappedTransaction, error: null };
   }
@@ -140,13 +129,18 @@ export default function useTransactions(userId) {
       .single();
 
     if (error) {
-      setError(error.message);
+      if (userIdRef.current === userId) {
+        setError(error.message);
+      }
+
       return { error };
     }
 
     const mappedTransaction = mapTransactionFromSupabase(data);
 
-    setTransactions((prev) => prev.map((item) => (item.id === mappedTransaction.id ? mappedTransaction : item)));
+    if (userIdRef.current === userId) {
+      setTransactions((prev) => prev.map((item) => (item.id === mappedTransaction.id ? mappedTransaction : item)));
+    }
 
     return { data: mappedTransaction, error: null };
   }
@@ -162,11 +156,16 @@ export default function useTransactions(userId) {
     const { error } = await supabase.from("transactions").delete().eq("id", transactionId).eq("user_id", userId);
 
     if (error) {
-      setError(error.message);
+      if (userIdRef.current === userId) {
+        setError(error.message);
+      }
+
       return { error };
     }
 
-    setTransactions((prev) => prev.filter((item) => item.id !== transactionId));
+    if (userIdRef.current === userId) {
+      setTransactions((prev) => prev.filter((item) => item.id !== transactionId));
+    }
 
     return { error: null };
   }
@@ -187,11 +186,16 @@ export default function useTransactions(userId) {
       .eq("type", "saving");
 
     if (error) {
-      setError(error.message);
+      if (userIdRef.current === userId) {
+        setError(error.message);
+      }
+
       return { error };
     }
 
-    setTransactions((prev) => prev.filter((item) => !(item.type === "saving" && item.targetId === targetId)));
+    if (userIdRef.current === userId) {
+      setTransactions((prev) => prev.filter((item) => !(item.type === "saving" && item.targetId === targetId)));
+    }
 
     return { error: null };
   }
