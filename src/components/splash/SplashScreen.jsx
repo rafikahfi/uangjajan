@@ -1,10 +1,8 @@
-import logo from "../../assets/uangjajanlogo.png";
-
 export default function SplashScreen() {
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-brand-forest px-6">
       <div className="flex flex-col items-center">
-        <img src={logo} alt="Logo UangJajan" className="h-20 w-20 object-contain" />
+        <img src="/uangjajanlogo.svg" alt="Logo UangJajan" className="h-28 w-28 object-contain" />
 
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-white">UangJajan</h1>
       </div>

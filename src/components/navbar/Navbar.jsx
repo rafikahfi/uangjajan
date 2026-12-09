@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bell, X, CheckCheck, AlertTriangle, Trophy, TrendingUp, PiggyBank, Info } from "lucide-react";
-import logo from "../../assets/uangjajanlogo.png";
+
 import { NAV_ITEMS } from "../../constants/navItems";
 import NavItem from "./NavItem";
 import UserMenu from "./UserMenu";
@@ -82,7 +82,7 @@ export default function Navbar({
               onClick={handleLogoClick}
               className="flex items-center gap-2.5 text-lg font-bold text-brand-dark in-data-[theme=dark]:text-white"
             >
-              <img src={logo} alt="Logo UangJajan" className="h-9 w-9 object-contain" />
+              <img src="/uangjajanlogo.svg" alt="Logo UangJajan" className="h-11 w-11 rounded-xl object-contain" />
 
               <span>UangJajan</span>
             </a>
