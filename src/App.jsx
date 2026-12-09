@@ -1,5 +1,6 @@
-import { supabase } from "./lib/supabaseClient";
 import { useEffect, useState } from "react";
+import useAppModals from "./hooks/useAppModals";
+import useAppOperations from "./hooks/useAppOperations";
 import useAuth from "./hooks/useAuth";
 import useFinancialSettings from "./hooks/useFinancialSettings";
 import useProfile from "./hooks/useProfile";
@@ -77,6 +78,19 @@ export default function App() {
 
   const [operationError, setOperationError] = useState("");
 
+  // Mengelola modal transaksi dan target
+  const {
+    transactionModalState,
+    targetModalState,
+    handleOpenTransactionModal,
+    handleOpenEditTransactionModal,
+    handleCloseTransactionModal,
+    handleOpenCreateTargetModal,
+    handleOpenEditTargetModal,
+    handleOpenDepositModal,
+    handleCloseTargetModal,
+  } = useAppModals(setOperationError);
+
   const periodStartDay = financialSettings?.periodStartDay ?? 27;
 
   const openingBalance = financialSettings?.openingBalance ?? 0;
@@ -120,6 +134,32 @@ export default function App() {
     refreshTargets,
   });
 
+  // Mengelola seluruh operasi keuangan
+  const {
+    handleAddTransaction,
+    handleUpdateTransaction,
+    handleDeleteTransaction,
+    handleCreateTarget,
+    handleUpdateTarget,
+    handleDepositTarget,
+    handleDeleteTarget,
+    handleUpdateFinancialSettings,
+    handleResetFinances,
+  } = useAppOperations({
+    setOperationError,
+    setActiveTab,
+    addTransaction,
+    editTransaction,
+    removeTransaction,
+    createTargetWithInitialSaving,
+    editTarget,
+    depositToTarget,
+    removeTarget,
+    updateFinancialSettings,
+    refreshTransactions,
+    refreshTargets,
+  });
+
   // Notifikasi
   const { notifications, unreadCount, markNotificationAsRead, markAllNotificationsAsRead } = useNotifications(
     transactions,
@@ -130,186 +170,6 @@ export default function App() {
     updateReminderStartDate,
     !isTransactionsLoading && !isTargetsLoading && !isFinancialSettingsLoading,
   );
-
-  // Modal transaksi
-  const [transactionModalState, setTransactionModalState] = useState({
-    isOpen: false,
-    mode: "create",
-    transaction: null,
-  });
-
-  // Modal target
-  const [targetModalState, setTargetModalState] = useState({
-    isOpen: false,
-    mode: "create",
-    target: null,
-  });
-
-  // Menangani error operasi
-  function handleOperationResult(result) {
-    if (result?.error) {
-      setOperationError(result.error.message || "Terjadi kesalahan.");
-      return false;
-    }
-
-    if (result?.refreshError) {
-      setOperationError(`Data berhasil disimpan, tetapi gagal menyegarkan tampilan: ${result.refreshError.message}`);
-      return false;
-    }
-
-    setOperationError("");
-    return true;
-  }
-
-  // Transaction modal handlers
-  function handleOpenTransactionModal() {
-    setOperationError("");
-
-    setTransactionModalState({
-      isOpen: true,
-      mode: "create",
-      transaction: null,
-    });
-  }
-
-  function handleOpenEditTransactionModal(targetTransaction) {
-    if (!targetTransaction) return;
-
-    setOperationError("");
-
-    setTransactionModalState({
-      isOpen: true,
-      mode: "edit",
-      transaction: targetTransaction,
-    });
-  }
-
-  function handleCloseTransactionModal() {
-    setTransactionModalState((prev) => ({
-      ...prev,
-      isOpen: false,
-    }));
-  }
-
-  async function handleAddTransaction(newTransaction) {
-    const result = await addTransaction(newTransaction);
-
-    if (!handleOperationResult(result)) return result;
-
-    setActiveTab("transaksi");
-    return result;
-  }
-
-  async function handleUpdateTransaction(updatedTransaction) {
-    const result = await editTransaction(updatedTransaction);
-    handleOperationResult(result);
-    return result;
-  }
-
-  async function handleDeleteTransaction(transactionId) {
-    const result = await removeTransaction(transactionId);
-    handleOperationResult(result);
-    return result;
-  }
-
-  // Target modal handlers
-  function handleOpenCreateTargetModal() {
-    setOperationError("");
-
-    setTargetModalState({
-      isOpen: true,
-      mode: "create",
-      target: null,
-    });
-  }
-
-  function handleOpenEditTargetModal(targetItem) {
-    if (!targetItem) return;
-
-    setOperationError("");
-
-    setTargetModalState({
-      isOpen: true,
-      mode: "edit",
-      target: targetItem,
-    });
-  }
-
-  function handleOpenDepositModal(targetItem) {
-    if (!targetItem) return;
-
-    setOperationError("");
-
-    setTargetModalState({
-      isOpen: true,
-      mode: "deposit",
-      target: targetItem,
-    });
-  }
-
-  function handleCloseTargetModal() {
-    setTargetModalState((prev) => ({
-      ...prev,
-      isOpen: false,
-    }));
-  }
-
-  async function handleCreateTarget(newTarget) {
-    const result = await createTargetWithInitialSaving(newTarget);
-
-    if (!handleOperationResult(result)) return result;
-
-    setActiveTab("target");
-    return result;
-  }
-
-  async function handleUpdateTarget(updatedTarget) {
-    const result = await editTarget(updatedTarget);
-    handleOperationResult(result);
-    return result;
-  }
-
-  async function handleDepositTarget(targetId, addedAmount, depositDate) {
-    const result = await depositToTarget(targetId, addedAmount, depositDate);
-
-    handleOperationResult(result);
-    return result;
-  }
-
-  async function handleDeleteTarget(targetId) {
-    const result = await removeTarget(targetId);
-    handleOperationResult(result);
-    return result;
-  }
-
-  // Mengubah pengaturan keuangan di Supabase
-  async function handleUpdateFinancialSettings(updatedSettings) {
-    return await updateFinancialSettings(updatedSettings);
-  }
-
-  async function handleResetFinances() {
-    setOperationError("");
-
-    const { error } = await supabase.rpc("reset_user_finances");
-
-    if (error) {
-      setOperationError(error.message || "Gagal mereset data keuangan.");
-      return { error };
-    }
-
-    const refreshResults = await Promise.all([refreshTransactions(), refreshTargets()]);
-
-    const refreshError = refreshResults.find((result) => result?.error)?.error;
-
-    if (refreshError) {
-      setOperationError(`Reset berhasil, tetapi gagal menyegarkan tampilan: ${refreshError.message}`);
-
-      return { error: refreshError };
-    }
-
-    setOperationError("");
-    return { error: null };
-  }
 
   if (isSplashVisible) {
     return <SplashScreen />;
