@@ -84,7 +84,7 @@ export default function HomePage({
                 isDarkMode ? "bg-brand-forest text-white" : "text-brand-muted hover:text-brand-dark"
               }`}
             >
-              <Moon className="h-4 w-4" style={{ color: isDarkMode ? "#ffffff" : undefined }} aria-hidden="true" />
+              <Moon className="h-4 w-4" style={{ color: isDarkMode ? "#c8e69a" : undefined }} aria-hidden="true" />
             </button>
           </div>
         </div>

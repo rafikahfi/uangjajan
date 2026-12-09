@@ -193,7 +193,7 @@ export default function ActiveGoalCard({
           <button
             type="button"
             onClick={() => onCreateTargetClick?.()}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-brand-surface py-2.5 text-sm font-semibold text-brand-forest transition-colors hover:bg-white/90 cursor-pointer"
+            className="active-goal-create-button mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-brand-surface py-2.5 text-sm font-semibold text-brand-forest transition-colors hover:bg-white/90 cursor-pointer"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Buat target tabungan</span>

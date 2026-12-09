@@ -87,6 +87,7 @@ body:has([data-theme="dark"]) {
 }
 
 /* Aksen hijau pada teks di atas surface gelap */
+
 [data-theme="dark"] .text-brand-forest {
   color: #c8e69a;
 }
@@ -133,4 +134,14 @@ body:has([data-theme="dark"]) {
   100% {
     transform: translateX(350%);
   }
+}
+
+/* Active Goal Create Button - Dark Mode */
+[data-theme="dark"] .bg-brand-lime .active-goal-create-button {
+  color: #c8e69a;
+}
+
+/* Transaction Income Amount - Dark Mode */
+[data-theme="dark"] .transaction-income-amount {
+  color: #34d399;
 }

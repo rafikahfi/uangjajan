@@ -87,7 +87,9 @@ export default function TransactionSummary({
       <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-emerald-900/10 bg-brand-bg p-4 sm:gap-6">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold tracking-wider text-brand-muted uppercase sm:text-xs">UANG MASUK</p>
-          <p className="mt-1 truncate text-base font-bold text-emerald-700 sm:text-lg">{formatRupiah(income)}</p>
+          <p className="transaction-income-amount mt-1 truncate text-base font-bold text-emerald-700 sm:text-lg">
+            {formatRupiah(income)}
+          </p>
         </div>
 
         <div className="min-w-0">
